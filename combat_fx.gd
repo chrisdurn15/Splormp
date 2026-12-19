@@ -1,6 +1,9 @@
 extends Node2D
 
 var bursts = []
+const INK = Color("100f22")
+const PAPER = Color("fff9d8")
+var impacts = []
 var sounds = []
 var kills = 0
 var flash = 0.
@@ -8,6 +11,8 @@ var origin = Vector2.ZERO
 var facing = Vector2.RIGHT
 
 func _ready():
+	# Age existing bursts before the player can add a fresh impact this frame.
+	process_priority = -1
 	# Short synthesized transients. Generate once per landing.
 	var noise = RandomNumberGenerator.new()
 	noise.seed = 71
@@ -51,7 +56,10 @@ func explode(pos,tint,kill=true):
 	queue_redraw()
 
 func _process(dt):
-	if flash<=0 and bursts.is_empty(): return
+	if flash<=0 and bursts.is_empty() and impacts.is_empty(): return
+	for i in range(impacts.size()-1,-1,-1):
+		impacts[i][3] += dt
+		if impacts[i][3]>=.19: impacts.remove_at(i)
 	flash -= dt
 	for i in range(bursts.size()-1,-1,-1):
 		bursts[i][3] += dt
@@ -74,3 +82,41 @@ func _draw():
 			var pt = b[0]+b[2][j]*t+Vector2.DOWN*235*t*t
 			var size = (1-t/.38)*(5+j%7)
 			draw_rect(Rect2(pt,Vector2.ONE*size),[b[1],Color("ffbd49"),Color.WHITE,Color("181b37")][j%4])
+
+	for hit in impacts: draw_hit(hit)
+
+# Hold two graphic poses before the debris takes over. Localized to the hit.
+func impact(where,lethal):
+	impacts.append([where,facing.angle(),lethal,0.])
+	queue_redraw()
+
+func star(center,angle,radius,fill):
+	var points = PackedVector2Array()
+	for i in 24:
+		var length = [.99,.29,.55,.34,.68,.24][i%6]
+		var delta = Vector2.from_angle(i*TAU/24.)*length*radius
+		delta.y *= .79
+		points.append(center+delta.rotated(angle))
+	draw_colored_polygon(points,fill)
+
+func draw_hit(hit):
+	var p = hit[0]
+	var angle = hit[1]
+	var t = hit[3]
+	var size = 1. if hit[2] else .52
+	if t<.044:
+		star(p,angle,86*size,INK)
+		star(p,angle+.04,66*size,PAPER)
+		star(p,angle+.28,38*size,INK)
+		draw_circle(p,7*size,PAPER)
+	elif t<.104:
+		star(p,angle+.22,92*size,INK)
+		star(p,angle+.22,80*size,Color("ff5726"))
+		star(p,angle+.16,53*size,Color("ffca39"))
+		star(p,angle+.21,36*size,PAPER)
+	for j in 9:
+		var v = Vector2.from_angle(angle+j*TAU/9.)
+		var start = p+v*size*(25+310*t)
+		var length = (1.-t/.19)*(30+12*(j%3))*size
+		var w = v.orthogonal()*size*(2.7 if j%2 else 1.5)
+		draw_colored_polygon(PackedVector2Array([start-w,start+w,start+v*length]),INK if j%2 else PAPER)

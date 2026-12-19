@@ -18,7 +18,7 @@ float noise3(vec3 v){
 }
 void fragment(){
 	vec3 q=floor(p*12.)/12.;
-	if(look_id==1 || look_id==3 || look_id==4) q=p;
+	if(look_id==1 || look_id==2 || look_id==3 || look_id==4) q=p;
 	float h=COLOR.r*6.-2.;
 	float a=noise3(q*.28+2.);
 	float b=noise3(q*1.8);
@@ -58,7 +58,10 @@ void fragment(){
 		}
 		float level=clamp(floor(value*8.)/7.,0.,1.);
 		if(look_id==1) level=smoothstep(.12,1.02,value);
-		if(look_id==2) level=.2+.32*step(.48,value)+.35*step(.72,value);
+		if(look_id==2){
+			level=.17+.3*smoothstep(.42,.47,value)+.36*smoothstep(.65,.69,value);
+			level+=.08*(b-.5);
+		}
 		if(look_id==3){
 			level=smoothstep(.05,.92,value+.08*noise3(q*vec3(2.,5.,17.)));
 			bed=ice?vec3(.21,.38,.45):vec3(.41,.17,.22);
@@ -77,7 +80,7 @@ void fragment(){
 		}
 		c=mix(bed,dust,level);
 		if(look_id!=5 && h<-.78) c=mix(c,ice?vec3(.1,.57,.61):vec3(.38,.16,.15),.52);
-		if(hash(q*2.)>.993) c*=.8;
+		if(look_id!=2 && hash(q*2.)>.993) c*=.8;
 		if(h>1.2 && slope<.45) c*=.73;
 	}
 	if(look_id==5){

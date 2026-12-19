@@ -86,7 +86,9 @@ func _draw():
 	txt(232,65,str(ceili(game.hp)),13)
 	panel(298,14,344,67)
 	txt(311,34,"T   "+["FRACTURES","DRIFTS","STRATA","BLEND"][game.ground_style]+"     /     Y   "+["PILLARS","OUTCROPS","VEINS"][game.ore_style],13,MINT)
-	txt(311,51,"1–8    /    %02d    %s"%[game.render_style+1,LOOKS[game.render_style]],13,ORANGE)
+	var mode = "1–8    /    %02d    %s"%[game.render_style+1,LOOKS[game.render_style]]
+	if game.render_style==2: mode += "     I   IMPACTS "+("ON" if game.impacts_enabled else "OFF")
+	txt(311,51,mode,13,ORANGE)
 	txt(311,69,"[   ]    CHANGE PORT  /  STARBOARD PODS",11)
 	panel(660,14,284,67)
 	for i in 3:

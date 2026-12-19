@@ -3,7 +3,9 @@
 Open project.godot in Godot 4.7.2, wait for import and press F5. Keyboard and mouse prototype. The name is provisional.
 
 ![Hangar](docs/hangar.png)
-![Surface](docs/surface.png)
+![Comic rifle impact](docs/comic.gif)
+
+Press 3 on foot for Comic. I toggles the local ink burst and 42 ms kill pause. Misses, turret fire and enemy attacks do not trigger these accents. The silent preview uses a staged encounter at 30 frames per second. Run Godot with `--script check_impacts.gd` to test hit timing and write the frames to the Godot user data folder.
 
 ## First flight
 
@@ -17,7 +19,7 @@ Open project.godot in Godot 4.7.2, wait for import and press F5. Keyboard and mo
 
 In main.gd, p means position and v means velocity. planet() moves each world on a circular orbit. step() advances the ship by a small amount of time, using half a gravity kick on each side of the movement. Both the dotted forecast and the live simulation call that same function. Changing MU changes the star's gravity. Try altering the spawn interval in surface() for a simpler first edit.
 
-Run godot --headless --import then godot --headless -s check.gd. The smoke test walks, mines, launches, burns and checks the Cinder encounter. With graphics enabled the test also writes screenshots to user://.
+Run godot --headless --import then godot --headless -s check.gd. The smoke test walks, mines, launches, burns and checks the Cinder encounter. With graphics enabled the test also writes screenshots to the Godot user data folder.
 
 ## Art register
 
@@ -119,7 +121,7 @@ On the surface, [ and ] cycle the left and right attachment independently betwee
 
 ## Live surface render comparison
 
-Press L to land, then 1–8 to swap rendering while playing. The default is 2 with blended drifts and strata and mineral outcrops. T and Y still change ground and minerals separately. H toggles the older voxel view. The number keys retain their ship selection function in the hangar.
+Press L to land, then 1–8 to swap rendering while playing. The default is 3 with blended drifts and strata and mineral outcrops. T and Y still change ground and minerals separately. H toggles the older voxel view. The number keys retain their ship selection function in the hangar.
 
 [Compare all eight on Rime](docs/renders/rime.jpg) · [Compare all eight on Cinder](docs/renders/cinder.jpg)
 
@@ -134,4 +136,4 @@ Press L to land, then 1–8 to swap rendering while playing. The default is 2 wi
 | 7 | Handheld · dithered 320 by 180 sampling | [View](docs/renders/render0-7.png) | [View](docs/renders/render1-7.png) |
 | 8 | Field Sketch · crosshatching and spot colors | [View](docs/renders/render0-8.png) | [View](docs/renders/render1-8.png) |
 
-The screenshots use seed 721 and the same frozen composition per planet. Two enemies are staged and the HUD is replaced with a caption. To reproduce the captures, run Godot with `--script check_renders.gd` after project import. Images go to user://.
+The screenshots use seed 721 and the same frozen composition per planet. Two enemies are staged and the HUD is replaced with a caption. To reproduce the captures, run Godot with `--script check_renders.gd` after project import. Images go to the Godot user data folder.

@@ -1,0 +1,57 @@
+extends SceneTree
+
+func _initialize(): call_deferred("run")
+
+func trigger(down):
+	var e = InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = down
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+func run():
+	var g = load("res://main.tscn").instantiate()
+	root.add_child(g)
+	seed(721)
+	g.world_seed = 721
+	g.field_size = 10
+	g.land(0)
+	g.set_process(false)
+	g.fx.set_process(false)
+	g.spawn = 30.
+	g.turret = 30.
+	var targets = []
+	for z in [1.55,-1.5]:
+		var mob = g.Actor.new().setup(g.globe,"seeker")
+		g.place(mob,Vector3(4.,g.radius,z).normalized())
+		mob.set_meta("pace",.84)
+		if z>0: mob.specialize(4)
+		g.swarm.append(mob)
+		targets.append(mob)
+	g.art_pass.style(g.globe)
+	var dt = 1./30.
+	for frame in 72:
+		g.fx._process(dt)
+		var cursor = Vector2(66,365)
+		var shot = frame in [4,15,23,31,50]
+		if frame>=14 and frame<=31:
+			cursor = g.cam.unproject_position(targets[0].global_position+Vector3.UP*.36)
+		elif frame>=44 and frame<=50:
+			cursor = g.cam.unproject_position(targets[1].global_position+Vector3.UP*.36)
+		if shot: trigger(true)
+		if g.hit_stop>0:
+			var before=g.age
+			g._process(dt)
+			if frame in [32,51]: assert(before==g.age)
+		else: g.surface(dt,cursor)
+		if shot: trigger(false)
+		if frame==4: assert(g.fx.impacts.is_empty() and g.hit_stop==0.)
+		if frame in [15,23]: assert(not g.fx.impacts.is_empty() and g.hit_stop==0.)
+		if frame in [31,50]: assert(g.fx.impacts.back()[2] and g.hit_stop>0)
+		await process_frame
+		if DisplayServer.get_name()!="headless":
+			root.get_texture().get_image().save_png("user://ink%03d.png"%frame)
+	assert(g.fx.kills==2 and g.fx.impacts.is_empty())
+	print("PASS miss, armor hits, kill accents, recovery")
+	await create_timer(.45).timeout
+	quit()

@@ -41,7 +41,9 @@ var home: Node3D
 var mounts
 var fittings = [0,0]
 var ground_style = 3
-var render_style = 1
+var render_style = 2
+var impacts_enabled = true
+var hit_stop = 0.
 var ore_style = 1
 var minerals = preload("res://minerals.gd").new()
 var ores = []
@@ -201,6 +203,12 @@ func _unhandled_key_input(e):
 			mode = "map"
 		return
 	if mode == "ground":
+		if k==KEY_I:
+			impacts_enabled = not impacts_enabled
+			if not impacts_enabled:
+				fx.impacts.clear()
+				fx.queue_redraw()
+				hit_stop = 0.
 		if k>=KEY_1 and k<=KEY_8:
 			render_style = k-KEY_1
 			hybrid = true
@@ -258,6 +266,11 @@ func _process(delta):
 		orbit_body.rotate_y(delta*.022)
 		return
 	if mode == "ground":
+		if hit_stop>0:
+			var held = minf(delta,hit_stop)
+			hit_stop -= held
+			delta -= held
+			if delta<=0: return
 		surface(delta)
 		return
 	if mode != "map": return
@@ -395,6 +408,7 @@ func land(i):
 	cam.position = Vector3(0,16,14).normalized()*250
 	turret = 0
 	cooldown = 0
+	hit_stop = 0.
 	warp = 0
 	zoom = field_size
 	cam.size = zoom
@@ -613,8 +627,8 @@ func surface(dt,cursor = get_viewport().get_mouse_position()):
 	var aim = (cursor-start).normalized()
 	cooldown -= dt
 	var line = hud.get_child(3)
-	line.visible = cooldown>.105
-	line.modulate.a = clampf((cooldown-.105)/.075,0,1)
+	line.visible = fx.flash>.01
+	line.modulate.a = clampf((fx.flash-.01)/.075,0,1)
 	pilot.torso.rotation.x = -maxf(0,cooldown-.08)*1.35
 	turret -= dt
 	if turret <= 0 and swarm.size() > 0:
@@ -658,6 +672,11 @@ func surface(dt,cursor = get_viewport().get_mouse_position()):
 			best *= fraction
 		line.points = PackedVector2Array([start+aim*minf(18,best),start+aim*best])
 		if target:
+			if impacts_enabled and hybrid and render_style==2:
+				var contact = cam.unproject_position(target.global_position+Vector3.UP*.36)
+				var lethal = target.armor<=1
+				fx.impact(contact,lethal)
+				if lethal: hit_stop = .042
 			destroy(target)
 	hud.get_child(0).text = "%s     /     SUIT %d     •     ICE %d     •     CONTACTS %d     •     KILLS %d     •     SHIP %.1f m" % [NAMES[site],hp,mined,swarm.size(),fx.kills,top.angle_to(home.position.normalized())*radius]
 	hud.get_child(1).text = info

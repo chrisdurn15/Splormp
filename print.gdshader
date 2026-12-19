@@ -33,7 +33,7 @@ void fragment(){
 			c=(c+max(blur-.28,vec3(0.))*.86)*(1.12-vignette);
 		}
 	}else if(look_id!=4){
-		float span=look_id==2?2.:1.;
+		float span=1.;
 		float a=gray(sample_at(uv+span*x)),b=gray(sample_at(uv-span*x));
 		float e=gray(sample_at(uv+span*y)),f=gray(sample_at(uv-span*y));
 		float edge=max(max(a,b),max(e,f))-l;
@@ -41,10 +41,14 @@ void fragment(){
 			c=floor(c*22.+.5+d*.68)/22.;
 			c=mix(c,ink,smoothstep(.18,.34,edge)*.93);
 		}else if(look_id==2){
-			c=mix(vec3(l),c,1.46);
-			c=floor(c*7.+.62)/7.;
-			float dot_ink=step(length(fract(cell/5.)-.5),.33-l*.38);
-			c=mix(c,ink,max(smoothstep(.085,.21,edge),dot_ink*.75));
+			// A fine ink edge over continuous color, with dots only in deep shade.
+			vec3 neighbors = sample_at(uv+x)+sample_at(uv-x)+sample_at(uv+y)+sample_at(uv-y);
+			c=mix(c,neighbors*.25,.31);
+			c=mix(vec3(l),c,1.14);
+			float dots=length(fract(vec2(cell.x+cell.y,cell.y-cell.x)/8.)-.5);
+			float dim=1.-smoothstep(.17,.4,l);
+			float tone=(1.-smoothstep(.11,.24,dots))*dim;
+			c=mix(c,ink,max(.44*tone,smoothstep(.09,.26,edge)*.94));
 		}else if(look_id==6){
 			float tone=floor(clamp(l+d*.095,0.,.999)*5.)/4.;
 			vec3 ramp=mix(vec3(.09,.06,.24),vec3(.24,.58,.64),min(1.,tone*2.));
