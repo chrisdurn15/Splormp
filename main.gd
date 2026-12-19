@@ -214,6 +214,7 @@ func _unhandled_key_input(e):
 			impacts_enabled = not impacts_enabled
 			if not impacts_enabled:
 				fx.impacts.clear()
+				fx.word = ""
 				fx.queue_redraw()
 				hit_stop = 0.
 		if k>=KEY_1 and k<=KEY_8:
@@ -702,7 +703,7 @@ func surface(dt,cursor = get_viewport().get_mouse_position()):
 			if impacts_enabled and hybrid and render_style==2:
 				var contact = cam.unproject_position(target.global_position+Vector3.UP*.36)
 				var lethal = target.armor<=gun.damage
-				fx.impact(contact,lethal)
+				fx.impact(contact,lethal,target.role==4)
 				if lethal: hit_stop = .042
 			destroy(target,gun)
 	loot_bar.text = loot.status()

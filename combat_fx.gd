@@ -4,6 +4,12 @@ var bursts = []
 const INK = Color("100f22")
 const PAPER = Color("fff9d8")
 var impacts = []
+var word = ""
+var word_center = Vector2.ZERO
+var word_age = 0.
+var word_cooldown = 0.
+var quiet_kills = 0
+var lettering = FontVariation.new()
 var sounds = []
 var kills = 0
 var flash = 0.
@@ -17,6 +23,9 @@ var facing = Vector2.RIGHT
 func _ready():
 	# Age existing bursts before the player can add a fresh impact this frame.
 	process_priority = -1
+	lettering.base_font = ThemeDB.fallback_font
+	lettering.variation_embolden = 1.15
+	lettering.variation_transform = Transform2D(Vector2.RIGHT,Vector2(-.22,1.),Vector2.ZERO)
 	# Short synthesized transients. Generate once per landing.
 	var noise = RandomNumberGenerator.new()
 	noise.seed = 71
@@ -72,7 +81,10 @@ func explode(pos,tint,kill=true):
 
 func _process(dt):
 	shot_time += dt
-	if flash<=0 and bursts.is_empty() and impacts.is_empty(): return
+	word_cooldown = maxf(0.,word_cooldown-dt)
+	if flash<=0 and bursts.is_empty() and impacts.is_empty() and word.is_empty(): return
+	word_age += dt
+	if word_age>=.46: word = ""
 	for i in range(impacts.size()-1,-1,-1):
 		impacts[i][3] += dt
 		if impacts[i][3]>=.19: impacts.remove_at(i)
@@ -102,9 +114,21 @@ func _draw():
 			draw_rect(Rect2(pt,Vector2.ONE*size),[b[1],Color("ffbd49"),Color.WHITE,Color("181b37")][j%4])
 
 	for hit in impacts: draw_hit(hit)
+	if not word.is_empty(): draw_word()
 
 # Hold two graphic poses before the debris takes over. Localized to the hit.
-func impact(where,lethal):
+func impact(where,lethal,elite=false):
+	if lethal:
+		quiet_kills += 1
+		if word_cooldown<=0. and (elite or quiet_kills>=5):
+			word = "KRAK!" if elite else ("BLAM!" if force>1.1 else "POW!")
+			word_age = 0.
+			word_cooldown = 3.
+			quiet_kills = 0
+			# Leave the contact point, player and HUD unobstructed.
+			var side = 1. if where.x>=480 else -1.
+			var offset = Vector2(side*54,62 if where.y<200 else -62)
+			word_center = (where+offset).clamp(Vector2(100,138),Vector2(860,383))
 	impacts.append([where,facing.angle(),lethal,0.])
 	queue_redraw()
 
@@ -164,3 +188,17 @@ func draw_shot():
 		for v in shape:
 			points.append(origin+v.rotated(ray.angle())*size*layer[0])
 		draw_colored_polygon(points,layer[1])
+
+func draw_word():
+	var pop = .7+.42*smoothstep(0.,.07,word_age)-.12*smoothstep(.07,.15,word_age)
+	var alpha = 1.-smoothstep(.33,.46,word_age)
+	var center = word_center+Vector2.UP*word_age*36.
+	draw_set_transform(center,-.15,Vector2.ONE*pop)
+	var width = lettering.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,30).x
+	var base = Vector2(-width*.5,10)
+	var shadow = base+Vector2(3,4)
+	draw_string_outline(lettering,shadow,word,HORIZONTAL_ALIGNMENT_LEFT,-1,30,6,Color(INK,alpha))
+	draw_string(lettering,shadow,word,HORIZONTAL_ALIGNMENT_LEFT,-1,30,Color(Color("ff4924"),alpha))
+	draw_string_outline(lettering,base,word,HORIZONTAL_ALIGNMENT_LEFT,-1,30,4,Color(INK,alpha))
+	draw_string(lettering,base,word,HORIZONTAL_ALIGNMENT_LEFT,-1,30,Color(Color("ffdb38"),alpha))
+	draw_set_transform(Vector2.ZERO)

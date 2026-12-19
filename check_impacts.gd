@@ -53,11 +53,25 @@ func run():
 			assert(g.fx.origin.distance_to(g.fx.endpoint)>100.)
 		if frame==12: assert(g.fx.kick()==0. and g.fx.flash<=0.)
 		if frame in [15,23]: assert(not g.fx.impacts.is_empty() and g.hit_stop==0.)
+		if frame<31: assert(g.fx.word.is_empty())
+		if frame==31: assert(g.fx.word=="KRAK!")
+		if frame==50: assert(g.fx.word.is_empty())
 		if frame in [31,50]: assert(g.fx.impacts.back()[2] and g.hit_stop>0)
 		await process_frame
 		if DisplayServer.get_name()!="headless":
 			root.get_texture().get_image().save_png("user://ink%03d.png"%frame)
 	assert(g.fx.kills==2 and g.fx.impacts.is_empty())
-	print("PASS miss, armor hits, kill accents, recovery")
+	g.fx.impact(Vector2.ZERO,true,true)
+	assert(g.fx.word.is_empty())
+	g.fx._process(3.)
+	g.fx.quiet_kills = 0
+	for i in 4:
+		g.fx.impact(Vector2.ZERO,true)
+		assert(g.fx.word.is_empty())
+	g.fx.impact(Vector2.ZERO,true)
+	assert(g.fx.word=="POW!")
+	g.fx._process(.5)
+	assert(g.fx.word.is_empty())
+	print("PASS miss, armor hits, kill accents, lettering cooldown and recovery")
 	await create_timer(.45).timeout
 	quit()

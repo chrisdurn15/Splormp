@@ -21,7 +21,7 @@ For the automated display check, use a dedicated graphical test session with a p
 ![Hangar](docs/hangar.png)
 ![Comic rifle impact](docs/comic.gif)
 
-Press 3 on foot for Comic. I toggles the comic muzzle flash, tapered tracer, hit burst and 42 ms kill pause. Recoil and firing pitch vary with the weapon. [Watch with sound](docs/comic.mp4). This staged preview runs at 30 frames per second with the game’s synthesized sounds mixed at fixed pitch. Run Godot with `--script check_impacts.gd` to test hit timing and write the frames to the Godot user data folder.
+Press 3 on foot for Comic. I toggles the comic lettering, muzzle flash, tapered tracer, hit burst and 42 ms kill pause. Elite kills get KRAK! Other kills can trigger POW! or BLAM! after five kills. A three-second cooldown keeps words from stacking. Recoil and firing pitch vary with the weapon. [Watch with sound](docs/comic.mp4). This staged preview runs at 30 frames per second with the game’s synthesized sounds mixed at fixed pitch. Run Godot with `--script check_impacts.gd` to test hit timing and write the frames to the Godot user data folder.
 
 ## First flight
 
