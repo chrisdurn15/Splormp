@@ -52,11 +52,7 @@ void fragment(){
 			stroke=max(stroke,.85*smoothstep(.35,.55,reverse));
 			c=mix(vec3(l),c,1.43);
 			c=(c-.46)*1.16+.46;
-			vec2 plate=vec2(uv.x+uv.y*0.5625,uv.x-uv.y*0.5625)*1280./9.;
-			float dots=length(fract(plate)-.5);
-			float shade=1.-smoothstep(.16,.55,l);
-			float tone=(1.-smoothstep(.05+.21*shade,.15+.21*shade,dots))*shade;
-			c=mix(c,vec3(.035,.027,.091),max(.67*tone,stroke));
+			c=mix(c,vec3(.035,.027,.091),stroke);
 		}else if(look_id==6){
 			float tone=floor(clamp(l+d*.095,0.,.999)*5.)/4.;
 			vec3 ramp=mix(vec3(.09,.06,.24),vec3(.24,.58,.64),min(1.,tone*2.));

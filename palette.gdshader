@@ -16,6 +16,20 @@ float noise3(vec3 v){
 	return mix(mix(mix(hash(a),hash(a+x),u.x),mix(hash(a+y),hash(a+y+x),u.x),u.y),
 	mix(mix(hash(a+z),hash(a+x+z),u.x),mix(hash(a+y+z),hash(a+x+y+z),u.x),u.y),u.z);
 }
+// Project the print onto three local planes so it follows the globe even at the poles.
+float dots(vec2 plane,float radius){
+	vec2 grid=vec2(plane.x+plane.y,plane.x-plane.y)*5.;
+	float footprint=max(length(dFdx(grid)),length(dFdy(grid)));
+	float dist=length(fract(grid)-.5);
+	float aa=clamp(footprint*.55,.025,.22);
+	return (1.-smoothstep(radius-aa,radius+aa,dist))*(1.-smoothstep(.25,.52,footprint));
+}
+float halftone(vec3 pos,float shade){
+	vec3 w=pow(abs(normalize(pos)),vec3(8.));
+	w/=w.x+w.y+w.z;
+	float r=.10+.21*shade;
+	return dot(w,vec3(dots(pos.yz,r),dots(pos.xz,r),dots(pos.xy,r)));
+}
 void fragment(){
 	vec3 q=floor(p*12.)/12.;
 	if(look_id==1 || look_id==2 || look_id==3 || look_id==4) q=p;
@@ -25,7 +39,7 @@ void fragment(){
 	float sun=dot(NORMAL,normalize(vec3(-.54,.71,.49)));
 	float t=a*.56+b*.17+.32*sun+clamp(h*.05,-.12,.13);
 	float d=mod(floor(FRAGCOORD.x/2.)+floor(FRAGCOORD.y/2.),2.);
-	t+=d*.035;
+	t+=(look_id==2?.5:d)*.035;
 	vec3 deep=ice?vec3(.105,.168,.304):vec3(.16,.105,.25);
 	vec3 mid=ice?vec3(.275,.53,.615):vec3(.6,.245,.33);
 	vec3 top=ice?vec3(.824,.902,.86):vec3(.985,.68,.39);
@@ -35,7 +49,7 @@ void fragment(){
 	float split=abs(noise3(q*.52)+b*.07-.51);
 	if(split<.029) c=mix(c,deep,.6);
 	if(split<.009) c=ice?vec3(.46,.82,.83):vec3(1.,.51,.18);
-	if(hash(q)>.986) c*=.71;
+	if(look_id!=2 && hash(q)>.986) c*=.71;
 	if(h>1. && fract(h*1.55)<.14) c*=.81;
 	if(treatment>0){
 		// Broad deposits and wind-scoured bands leave quiet areas around actors.
@@ -87,6 +101,10 @@ void fragment(){
 		vec3 local=(MODEL_MATRIX*vec4(p,1.)).xyz;
 		c+=vec3(.16,.78,.84)*exp(-length(local)*.94);
 		if(split<.013) c+=ice?vec3(.05,.22,.42):vec3(.42,.11,.02);
+	}
+	if(look_id==2){
+		float shade=1.-smoothstep(.16,.55,dot(c,vec3(.25,.65,.10)));
+		c*=1.-.48*shade*halftone(p,shade);
 	}
 	ALBEDO=c;
 }
