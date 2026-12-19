@@ -105,6 +105,23 @@ func run():
 		for j in 4: await process_frame
 		if DisplayServer.get_name() != "headless":
 			root.get_texture().get_image().save_png("user://combat%d.png"%i)
+		hold(KEY_H,true)
+		hold(KEY_H,false)
+		assert(not game.art_pass.active)
+		await capture("classic%d"%i)
+		hold(KEY_H,true)
+		hold(KEY_H,false)
+		assert(game.art_pass.active and game.swarm.size()==4)
+		var wheel = InputEventMouseButton.new()
+		wheel.pressed = true
+		wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+		for j in 7: game._unhandled_input(wheel)
+		game.surface(.12)
+		assert(game.cam.size==9.)
+		await capture("detail%d"%i)
+		wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+		for j in 7: game._unhandled_input(wheel)
+		game.surface(.12)
 		var victim = game.swarm[0]
 		var target = game.cam.unproject_position(victim.global_position+Vector3.UP*.36)
 		var click = InputEventMouseButton.new()

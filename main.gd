@@ -31,6 +31,8 @@ var visited = {}
 var message = ""
 var world = Node3D.new()
 var cam = Camera3D.new()
+var hybrid = true
+var art_pass
 var hud = CanvasLayer.new()
 var globe: Node3D
 const Actor = preload("res://actor.gd")
@@ -61,6 +63,7 @@ var radius = 72.0
 var deposits = []
 var last_scan = Vector3.ZERO
 var zoom = VIEW
+var field_size = VIEW
 var memory = false
 var turret = 0.
 var accumulator = 0.
@@ -84,6 +87,11 @@ func _ready():
 	new_run()
 
 func clear():
+	if is_instance_valid(art_pass):
+		art_pass.screen.hide()
+		art_pass = null
+		cam.position = Vector3(0,16,14)
+		cam.look_at(Vector3.ZERO)
 	for parent in [world,hud]:
 		for child in parent.get_children():
 			parent.remove_child(child)
@@ -136,6 +144,13 @@ func nearby(x,t):
 			return i
 	return -1
 
+func _unhandled_input(e):
+	if mode!="ground" or zoom>VIEW: return
+	if e is InputEventMouseButton and e.pressed:
+		if e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+			field_size = clampf(field_size+(-1 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1),8,VIEW)
+			zoom = field_size
+
 func _unhandled_key_input(e):
 	if not e.pressed or e.echo: return
 	var k = e.keycode
@@ -180,7 +195,10 @@ func _unhandled_key_input(e):
 			mode = "map"
 		return
 	if mode == "ground":
-		if k == KEY_Z: zoom = radius*4.2 if zoom < 20 else VIEW
+		if k == KEY_H:
+			hybrid = not hybrid
+			art_pass.apply(hybrid)
+		if k == KEY_Z: zoom = radius*4.2 if zoom < 20 else field_size
 		if k == KEY_L: launch()
 		return
 	match k:
@@ -299,7 +317,7 @@ func _draw():
 	label(Vector2(750,272),"X   Clear")
 	label(Vector2(750,300),"S   Solar sail")
 	label(Vector2(26,489),message,16,GOLD)
-	label(Vector2(26,520),"SPACE   Run / pause         T   Warp         L   Land         G   Hangar         V   Art test       O   Ship       R   New seed",14,CYAN)
+	label(Vector2(26,520),"SPACE   Run / pause         T   Warp         L   Land         G   Hangar      V   Studies      O   Ship      R   Reset",14,CYAN)
 
 func model(parent,id,size):
 	var m = MeshInstance3D.new()
@@ -356,7 +374,7 @@ func land(i):
 	turret = 0
 	cooldown = 0
 	warp = 0
-	zoom = VIEW
+	zoom = field_size
 	cam.size = zoom
 	hp = 100
 	age = 0
@@ -403,7 +421,7 @@ func land(i):
 	refresh_ore(Vector3.UP)
 	caption(22,16,"",17,CYAN)
 	caption(22,472,"",16,GOLD)
-	caption(22,505,"WASD   Walk     Mouse + hold left   Fire     E   Drill     Z   Globe     L   Launch at ship     R   Reset",14)
+	caption(22,505,"WASD   Walk     Mouse + hold left   Fire     E   Drill     Z   Globe     L   Launch     H   Style     R   Reset",14)
 	var line = Line2D.new()
 	line.width = 2
 	line.default_color = GOLD
@@ -411,6 +429,9 @@ func land(i):
 	fx = preload("res://combat_fx.gd").new()
 	hud.add_child(fx)
 	region_label = caption(22,45,"",14,Color.WHITE)
+	art_pass = preload("res://hybrid.gd").new()
+	hud.add_child(art_pass)
+	art_pass.setup(self,ball)
 	approach = randf()*TAU
 
 # Only instantiate rocks inside the local camera neighborhood.
@@ -441,6 +462,7 @@ func refresh_ore(top):
 		place(ore,n)
 		ore.set_meta("normal",n)
 		ores.append(ore)
+	if is_instance_valid(art_pass) and hybrid: art_pass.style(globe)
 
 func launch():
 	if home.position.distance_to(globe.basis.inverse()*Vector3.UP*radius)>2 or mined == 0: return
@@ -476,7 +498,7 @@ func lift(dt):
 	var normal = home.position.normalized()
 	home.position = normal*(radius+altitude)
 	globe.position.y = -radius-altitude*.86
-	cam.size = VIEW+altitude*.72
+	cam.size = field_size+altitude*.72
 	jet.position = home.global_position
 	jet.scale.y = .2+minf(2.,altitude)*(.95+.16*sin(83*ascent))
 	if t>=1: finish_launch()
@@ -493,9 +515,10 @@ func finish_launch():
 	message += "Survey complete • Keep flying" if visited.size()==2 else "Refueled • Chart an intercept with "+NAMES[1-site]
 
 func surface(dt,cursor = get_viewport().get_mouse_position()):
+	art_pass.queue_redraw()
 	cam.size = lerpf(cam.size,zoom,minf(1,dt*9))
 	var ground_radius = terrain.distance_at(globe.basis.inverse()*Vector3.UP)
-	globe.position.y = -ground_radius*(1-inverse_lerp(VIEW,radius*4.2,cam.size))
+	globe.position.y = -ground_radius*(1-inverse_lerp(VIEW,radius*4.2,maxf(cam.size,VIEW)))
 	pilot.position.y = globe.position.y+ground_radius+.06
 	fx.visible = zoom<=20 and cam.size<=VIEW+.1
 	if zoom>20 or cam.size>VIEW+.1:
@@ -554,6 +577,7 @@ func surface(dt,cursor = get_viewport().get_mouse_position()):
 		mob.specialize(variants[zone][wave_index%6])
 		wave_index += 1
 		swarm.append(mob)
+		if hybrid: art_pass.style(mob)
 	var muzzle = pilot.position+Vector3.UP*.8
 	var start = cam.unproject_position(muzzle)
 	var aim = (cursor-start).normalized()
@@ -584,7 +608,7 @@ func surface(dt,cursor = get_viewport().get_mouse_position()):
 		if mob.buried: continue
 		if n.distance_to(top)*radius<.63: hp -= dt*(26 if mob.role==4 else 14)
 		var offset = cam.unproject_position(mob.global_position+Vector3.UP*.36)-start
-		if n.angle_to(top)*radius<=RANGE_M and offset.length()<best and (offset.dot(aim)>0 and absf(offset.cross(aim))<17 or offset.length()<18):
+		if n.angle_to(top)*radius<=RANGE_M and offset.length()<best and (offset.dot(aim)>0 and absf(offset.cross(aim))<17*VIEW/cam.size or offset.length()<18*VIEW/cam.size):
 			target = mob
 			best = offset.length()
 	var firing = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not aim.is_zero_approx()
@@ -643,8 +667,8 @@ func spawn_normal():
 		var a = approach+randf_range(-.4,.4)
 		var arc = randf_range(12.,21.)/radius
 		var dir = Vector3(cos(a)*sin(arc),cos(arc),sin(a)*sin(arc))
-		var screen = cam.unproject_position(globe.position+dir*radius)
-		if not get_viewport_rect().grow(65).has_point(screen):
+		var screen = cam.unproject_position(globe.position+dir*terrain.distance_at(globe.basis.inverse()*dir))
+		if not get_viewport_rect().grow(95).has_point(screen):
 			return globe.basis.inverse()*dir
 	return globe.basis.inverse()*Vector3(19,radius,0).normalized()
 

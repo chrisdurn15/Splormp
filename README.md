@@ -59,7 +59,7 @@ The flight map and hangar use the original controls. Press L at Rime to try the 
 ![Rime seekers](docs/surface.png)
 ![Cinder skitters](docs/cinder.png)
 
-The landed hull uses the selected CC0 Kenney ship converted to blocks. The articulated pilot, hovering seekers, six-legged skitters and ore clusters use colored Godot primitives in actor.gd. The regolith shader blends regional colors by elevation.
+The hybrid hull uses the selected low-poly Kenney ship with procedural paint. The classic hull uses its voxel conversion. The articulated pilot, hovering seekers, six-legged skitters and ore clusters use colored Godot primitives in actor.gd. The regolith shader blends regional colors by elevation.
 
 ### Combat pass
 
@@ -91,3 +91,15 @@ Hold E at cyan ice for 5 t of propellant on extraction. One ice is required and 
 Red artillery marks a strike with a ring. Step out within one second. Yellow chargers pause before rushing the position you occupied. Cyan burrowers leave a moving shadow and cannot be hit underground. Large purple elites take three hits. Regional spawn mixes vary. These roles can occur on either enemy chassis.
 
 Run godot --headless -s check_planets.gd to verify two seeds on both worlds, cube seams, biome and resource coverage, crater occlusion and enemy actions.
+
+## Hybrid surface preview
+
+Land with L. H swaps the hybrid and classic rendering in place. Scroll for a closer look, or press Z to see the globe. These controls keep your landing and combat state. Switching styles does not pause the action.
+
+![Rime in hybrid mode](docs/hybrid-rime.png)
+![Cinder in hybrid mode](docs/hybrid-cinder.png)
+![Hull and suit close-up](docs/hybrid-detail.png)
+
+The hybrid uses an angled orthographic camera, the original low-poly Kenney hull with procedural safety stripes, and the articulated block characters. The terrain uses a limited palette. A screen shader samples the 3D view on a 480 by 270 grid and adds ink edges and dithering. The HUD and combat feedback remain at full viewport resolution. The map, hangar, ship view and V studies keep their previous styles.
+
+[Classic Rime comparison](docs/classic-rime.png) • [Classic Cinder comparison](docs/classic-cinder.png)

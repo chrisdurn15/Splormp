@@ -1,0 +1,38 @@
+shader_type spatial;
+render_mode unshaded;
+uniform bool ice;
+varying vec3 p;
+void vertex(){p=VERTEX;}
+float hash(vec3 v){
+	v=fract(v*.1031);
+	v+=dot(v,v.yzx+33.33);
+	return fract((v.x+v.y)*v.z);
+}
+float noise3(vec3 v){
+	vec3 a=floor(v),u=smoothstep(vec3(0.),vec3(1.),fract(v));
+	vec3 x=vec3(1,0,0),y=x.zxy,z=x.yzx;
+	return mix(mix(mix(hash(a),hash(a+x),u.x),mix(hash(a+y),hash(a+y+x),u.x),u.y),
+	mix(mix(hash(a+z),hash(a+x+z),u.x),mix(hash(a+y+z),hash(a+x+y+z),u.x),u.y),u.z);
+}
+void fragment(){
+	vec3 q=floor(p*12.)/12.;
+	float h=COLOR.r*6.-2.;
+	float a=noise3(q*.28+2.);
+	float b=noise3(q*1.8);
+	float sun=dot(NORMAL,normalize(vec3(-.54,.71,.49)));
+	float t=a*.56+b*.17+.32*sun+clamp(h*.05,-.12,.13);
+	float d=mod(floor(FRAGCOORD.x/2.)+floor(FRAGCOORD.y/2.),2.);
+	t+=d*.035;
+	vec3 deep=ice?vec3(.105,.168,.304):vec3(.16,.105,.25);
+	vec3 mid=ice?vec3(.275,.53,.615):vec3(.6,.245,.33);
+	vec3 top=ice?vec3(.824,.902,.86):vec3(.985,.68,.39);
+	vec3 c=mix(deep,mid,clamp(floor((t-.18)*8.)/3.,0.,1.));
+	c=mix(c,top,clamp(floor((t-.57)*12.)/4.,0.,1.));
+	if(h<-.78) c=mix(deep,mid,.22+step(.5,b)*.17);
+	float split=abs(noise3(q*.52)+b*.07-.51);
+	if(split<.029) c=mix(c,deep,.6);
+	if(split<.009) c=ice?vec3(.46,.82,.83):vec3(1.,.51,.18);
+	if(hash(q)>.986) c*=.71;
+	if(h>1. && fract(h*1.55)<.14) c*=.81;
+	ALBEDO=c;
+}
