@@ -40,7 +40,8 @@ var pilot: Node3D
 var home: Node3D
 var mounts
 var fittings = [0,0]
-var ground_style = 1
+var ground_style = 3
+var render_style = 1
 var ore_style = 1
 var minerals = preload("res://minerals.gd").new()
 var ores = []
@@ -200,8 +201,12 @@ func _unhandled_key_input(e):
 			mode = "map"
 		return
 	if mode == "ground":
+		if k>=KEY_1 and k<=KEY_8:
+			render_style = k-KEY_1
+			hybrid = true
+			art_pass.apply(true)
 		if k in [KEY_T,KEY_Y]:
-			if k==KEY_T: ground_style = (ground_style+1)%3
+			if k==KEY_T: ground_style = (ground_style+1)%4
 			if k==KEY_Y:
 				ore_style = (ore_style+1)%3
 				refresh_ore(globe.basis.inverse()*Vector3.UP)

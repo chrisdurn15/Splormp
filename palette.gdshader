@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded;
 uniform bool ice;
 uniform int treatment;
+uniform int look_id;
 varying vec3 p;
 void vertex(){p=VERTEX;}
 float hash(vec3 v){
@@ -17,6 +18,7 @@ float noise3(vec3 v){
 }
 void fragment(){
 	vec3 q=floor(p*12.)/12.;
+	if(look_id==1 || look_id==3 || look_id==4) q=p;
 	float h=COLOR.r*6.-2.;
 	float a=noise3(q*.28+2.);
 	float b=noise3(q*1.8);
@@ -48,11 +50,40 @@ void fragment(){
 			bed=ice?vec3(.185,.19,.34):vec3(.20,.13,.24);
 			dust=ice?vec3(.63,.76,.94):vec3(.99,.64,.32);
 		}
+		if(treatment==3){
+			float stripe=sin(q.x*1.7+q.z*3.5+mass*12.+a*6.);
+			value+=smoothstep(.2,.74,a)*(.083*stripe+.035);
+			bed=mix(bed,ice?vec3(.185,.19,.34):vec3(.20,.13,.24),.43);
+			dust=mix(dust,ice?vec3(.63,.76,.94):vec3(.99,.64,.32),.43);
+		}
 		float level=clamp(floor(value*8.)/7.,0.,1.);
+		if(look_id==1) level=smoothstep(.12,1.02,value);
+		if(look_id==2) level=.2+.32*step(.48,value)+.35*step(.72,value);
+		if(look_id==3){
+			level=smoothstep(.05,.92,value+.08*noise3(q*vec3(2.,5.,17.)));
+			bed=ice?vec3(.21,.38,.45):vec3(.41,.17,.22);
+			dust=ice?vec3(.93,.91,.71):vec3(1.,.83,.54);
+		}
+		if(look_id==4){
+			vec3 face=normalize(cross(dFdx(VERTEX),dFdy(VERTEX)));
+			if(face.z<0.) face=-face;
+			level=clamp(.45*value+.63*dot(face,normalize(vec3(-.68,.38,.55))),0.,1.);
+			bed=ice?vec3(.05,.20,.28):vec3(.33,.08,.18);
+			dust=ice?vec3(.45,.91,.82):vec3(.99,.54,.24);
+		}
+		if(look_id==5){
+			bed=vec3(.043,.034,.14);
+			dust=ice?vec3(.23,.26,.54):vec3(.55,.17,.39);
+		}
 		c=mix(bed,dust,level);
-		if(h<-.78) c=mix(c,ice?vec3(.1,.57,.61):vec3(.38,.16,.15),.52);
+		if(look_id!=5 && h<-.78) c=mix(c,ice?vec3(.1,.57,.61):vec3(.38,.16,.15),.52);
 		if(hash(q*2.)>.993) c*=.8;
 		if(h>1.2 && slope<.45) c*=.73;
+	}
+	if(look_id==5){
+		vec3 local=(MODEL_MATRIX*vec4(p,1.)).xyz;
+		c+=vec3(.16,.78,.84)*exp(-length(local)*.94);
+		if(split<.013) c+=ice?vec3(.05,.22,.42):vec3(.42,.11,.02);
 	}
 	ALBEDO=c;
 }

@@ -19,11 +19,11 @@ func run():
 		g.surface(.01)
 		var count = g.ores.size()
 		var normal = g.ores[0].get_meta("normal")
-		for j in 3:
+		for j in 4:
 			var style = g.ore_style
-			assert(g.ground_style==style)
+			assert(g.ground_style==(3+j)%4)
 			assert(count==g.ores.size() and g.ores[0].get_meta("normal")==normal)
-			await snap("look%d%d"%[i,style])
+			await snap("look%d%d"%[i,j])
 			tap(g,KEY_T)
 			assert(g.ore_style==style)
 			tap(g,KEY_Y)

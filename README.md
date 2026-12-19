@@ -100,7 +100,7 @@ Land with L. H swaps the hybrid and classic rendering in place. Scroll for a clo
 ![Cinder in hybrid mode](docs/hybrid-cinder.png)
 ![Hull and suit close-up](docs/hybrid-detail.png)
 
-The hybrid uses an angled orthographic camera, the original low-poly Kenney hull with procedural safety stripes, and the articulated block characters. The terrain uses a limited palette. A screen shader samples the 3D view on a 480 by 270 grid and adds ink edges and dithering. The HUD and combat feedback remain at full viewport resolution. The map, hangar, ship view and V studies keep their previous styles.
+The original hybrid preset uses an angled orthographic camera, the original low-poly Kenney hull with procedural safety stripes, and the articulated block characters. The terrain uses a limited palette. A screen shader samples the 3D view on a 480 by 270 grid and adds ink edges and dithering. The HUD and combat feedback remain at full viewport resolution. The map, hangar, ship view and V studies keep their previous styles.
 
 [Classic Rime comparison](docs/classic-rime.png) • [Classic Cinder comparison](docs/classic-cinder.png)
 
@@ -111,8 +111,27 @@ The landed hull is now 175% of its previous size. Press T on foot to cycle groun
 | Combination | Rime | Cinder |
 |---|---|---|
 | Original fractures and pillars | [View](docs/surfaces/look00.png) | [View](docs/surfaces/look10.png) |
-| Drifts and outcrops (default) | [View](docs/surfaces/look01.png) | [View](docs/surfaces/look11.png) |
+| Drifts and outcrops | [View](docs/surfaces/look01.png) | [View](docs/surfaces/look11.png) |
 | Strata and veins | [View](docs/surfaces/look02.png) | [View](docs/surfaces/look12.png) |
 | Both mounts occupied | [View](docs/surfaces/pods0.png) | [View](docs/surfaces/pods1.png) |
 
 On the surface, [ and ] cycle the left and right attachment independently between empty, cargo pod and twin cannon. These are visual fittings retained through launch and the ship view. They do not affect combat, mass or storage. The base hull is one piece. The comparison renders use the same landing coordinates and seed 721. Run godot --headless -s check_styles.gd for the comparison and fitting checks.
+
+## Live surface render comparison
+
+Press L to land, then 1–8 to swap rendering while playing. The default is 2 with blended drifts and strata and mineral outcrops. T and Y still change ground and minerals separately. H toggles the older voxel view. The number keys retain their ship selection function in the hangar.
+
+[Compare all eight on Rime](docs/renders/rime.jpg) · [Compare all eight on Cinder](docs/renders/cinder.jpg)
+
+| Key | Rendering | Rime | Cinder |
+|---|---|---|---|
+| 1 | Hybrid · prior pixel grid and ink | [View](docs/renders/render0-1.png) | [View](docs/renders/render1-1.png) |
+| 2 | Miniature · soft focus around the edges | [View](docs/renders/render0-2.png) | [View](docs/renders/render1-2.png) |
+| 3 | Comic · ink outlines and halftone dots | [View](docs/renders/render0-3.png) | [View](docs/renders/render1-3.png) |
+| 4 | Gouache · warm wash and brush grain | [View](docs/renders/render0-4.png) | [View](docs/renders/render1-4.png) |
+| 5 | Facets · flat triangle lighting | [View](docs/renders/render0-5.png) | [View](docs/renders/render1-5.png) |
+| 6 | Nightfall · suit light and glowing seams | [View](docs/renders/render0-6.png) | [View](docs/renders/render1-6.png) |
+| 7 | Handheld · dithered 320 by 180 sampling | [View](docs/renders/render0-7.png) | [View](docs/renders/render1-7.png) |
+| 8 | Field Sketch · crosshatching and spot colors | [View](docs/renders/render0-8.png) | [View](docs/renders/render1-8.png) |
+
+The screenshots use seed 721 and the same frozen composition per planet. Two enemies are staged and the HUD is replaced with a caption. To reproduce the captures, run Godot with `--script check_renders.gd` after project import. Images go to user://.
