@@ -17,6 +17,7 @@ func run():
 	game.surface(.01)
 	for j in 5: await process_frame
 	var original = root.size
+	root.get_texture().get_image().save_png("user://surface-720.png")
 	key(KEY_F10)
 	for j in 6: await process_frame
 	var img = root.get_texture().get_image()

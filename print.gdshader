@@ -33,7 +33,9 @@ void fragment(){
 			c=(c+max(blur-.28,vec3(0.))*.86)*(1.12-vignette);
 		}
 	}else if(look_id!=4){
-		float span=1.;
+		// Scale print features with the window while retaining native scene detail.
+		float scale_px = 1.0/(720.0*SCREEN_PIXEL_SIZE.y);
+		float span=look_id==2?max(1.,2.35*scale_px):1.;
 		float a=gray(sample_at(uv+span*x)),b=gray(sample_at(uv-span*x));
 		float e=gray(sample_at(uv+span*y)),f=gray(sample_at(uv-span*y));
 		float edge=max(max(a,b),max(e,f))-l;
@@ -41,14 +43,20 @@ void fragment(){
 			c=floor(c*22.+.5+d*.68)/22.;
 			c=mix(c,ink,smoothstep(.18,.34,edge)*.93);
 		}else if(look_id==2){
-			// A fine ink edge over continuous color, with dots only in deep shade.
-			vec3 neighbors = sample_at(uv+x)+sample_at(uv-x)+sample_at(uv+y)+sample_at(uv-y);
-			c=mix(c,neighbors*.25,.31);
-			c=mix(vec3(l),c,1.14);
-			float dots=length(fract(vec2(cell.x+cell.y,cell.y-cell.x)/8.)-.5);
-			float dim=1.-smoothstep(.17,.4,l);
-			float tone=(1.-smoothstep(.11,.24,dots))*dim;
-			c=mix(c,ink,max(.44*tone,smoothstep(.09,.26,edge)*.94));
+			// Eight directions keep diagonal strokes close to the weight of verticals.
+			vec2 u=(x+y)*span*.7071, v=(x-y)*span*.7071;
+			float hi=max(max(gray(sample_at(uv+u)),gray(sample_at(uv-u))),
+				max(gray(sample_at(uv+v)),gray(sample_at(uv-v))));
+			float stroke=smoothstep(.08,.235,max(edge,hi-l));
+			float reverse=l-min(min(a,b),min(e,f));
+			stroke=max(stroke,.85*smoothstep(.35,.55,reverse));
+			c=mix(vec3(l),c,1.43);
+			c=(c-.46)*1.16+.46;
+			vec2 plate=vec2(uv.x+uv.y*0.5625,uv.x-uv.y*0.5625)*1280./9.;
+			float dots=length(fract(plate)-.5);
+			float shade=1.-smoothstep(.16,.55,l);
+			float tone=(1.-smoothstep(.05+.21*shade,.15+.21*shade,dots))*shade;
+			c=mix(c,vec3(.035,.027,.091),max(.67*tone,stroke));
 		}else if(look_id==6){
 			float tone=floor(clamp(l+d*.095,0.,.999)*5.)/4.;
 			vec3 ramp=mix(vec3(.09,.06,.24),vec3(.24,.58,.64),min(1.,tone*2.));

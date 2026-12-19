@@ -23,6 +23,8 @@ var ship = 0
 var site = 0
 var terrain
 var world_seed
+var loot
+var loot_bar
 var stock = [0,0,0]
 var region_label
 var wave_index = 0
@@ -118,6 +120,7 @@ func new_run():
 	burn = Vector2.ZERO
 	visited.clear()
 	world_seed = randi() % 2000000000
+	loot = preload("res://loot.gd").new(world_seed)
 	depleted = [{},{}]
 	radii = [randf_range(105,120),randf_range(157,176),randf_range(207,222)]
 	phases = [randf_range(-PI,PI),randf_range(-PI,PI),randf_range(-PI,PI)]
@@ -204,6 +207,9 @@ func _unhandled_key_input(e):
 			mode = "map"
 		return
 	if mode == "ground":
+		if fx.visible:
+			if k==KEY_F: loot.take()
+			if k==KEY_Q: loot.switch_weapon()
 		if k==KEY_I:
 			impacts_enabled = not impacts_enabled
 			if not impacts_enabled:
@@ -402,6 +408,9 @@ func place(m,n):
 	m.scale = scale3
 
 func land(i):
+	loot.drops.clear()
+	loot.nearby = null
+	loot.timer = 0.
 	clear()
 	mode = "ground"
 	site = i
@@ -471,6 +480,11 @@ func land(i):
 	art_pass = preload("res://hybrid.gd").new()
 	hud.add_child(art_pass)
 	art_pass.setup(self,ball)
+	loot_bar = caption(16,435,"",13,CYAN)
+	var panel = StyleBoxFlat.new()
+	panel.bg_color = Color("11172c")
+	panel.set_content_margin_all(6)
+	loot_bar.add_theme_stylebox_override("normal",panel)
 	approach = randf()*TAU
 
 # Only instantiate rocks inside the local camera neighborhood.
@@ -566,6 +580,7 @@ func surface(dt,cursor = get_viewport().get_mouse_position()):
 	globe.position.y = -ground_radius*(1-inverse_lerp(VIEW,radius*4.2,maxf(cam.size,VIEW)))
 	pilot.position.y = globe.position.y+ground_radius+.06
 	fx.visible = zoom<=20 and cam.size<=VIEW+.1
+	loot_bar.visible = fx.visible
 	if zoom>20 or cam.size>VIEW+.1:
 		hud.get_child(3).visible = false
 		hud.get_child(1).text = "Globe paused    /    Z to return"
@@ -585,6 +600,8 @@ func surface(dt,cursor = get_viewport().get_mouse_position()):
 	var height = terrain.distance_at(top)
 	globe.position.y = -height
 	pilot.position.y = .06
+	loot.update(self,top,dt)
+	var gun = loot.active
 	var zone = terrain.region(top)
 	region_label.text = "%s    /    %+.1f m      •      TITANIUM %d      •      FLUX %d" % [terrain.REGIONS[site][zone],height-radius,stock[1],stock[2]]
 	var info = "Mine cyan ice for launch • gold titanium lightens the ship • violet flux boosts fire rate"
@@ -630,7 +647,7 @@ func surface(dt,cursor = get_viewport().get_mouse_position()):
 	var line = hud.get_child(3)
 	line.visible = fx.flash>.01
 	line.modulate.a = clampf((fx.flash-.01)/.075,0,1)
-	pilot.torso.rotation.x = -maxf(0,cooldown-.08)*1.35
+	pilot.torso.rotation.x = -clampf(cooldown-.08,0,.1)*1.35
 	turret -= dt
 	if turret <= 0 and swarm.size() > 0:
 		var enemy = swarm[0]
@@ -638,7 +655,7 @@ func surface(dt,cursor = get_viewport().get_mouse_position()):
 			destroy(enemy)
 			turret = 2.5
 	var target = null
-	var impact = ground_hit(muzzle,aim)
+	var impact = ground_hit(muzzle,aim,gun.reach)
 	var projected = cam.unproject_position(impact)-start
 	var best = projected.length()
 	aim = projected.normalized()
@@ -653,7 +670,7 @@ func surface(dt,cursor = get_viewport().get_mouse_position()):
 		if mob.buried: continue
 		if n.distance_to(top)*radius<.63: hp -= dt*(26 if mob.role==4 else 14)
 		var offset = cam.unproject_position(mob.global_position+Vector3.UP*.36)-start
-		if n.angle_to(top)*radius<=RANGE_M and offset.length()<best and (offset.dot(aim)>0 and absf(offset.cross(aim))<17*VIEW/cam.size or offset.length()<18*VIEW/cam.size):
+		if n.angle_to(top)*radius<=gun.reach and offset.length()<best and (offset.dot(aim)>0 and absf(offset.cross(aim))<gun.width*VIEW/cam.size or offset.length()<18*VIEW/cam.size):
 			target = mob
 			best = offset.length()
 	var firing = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not aim.is_zero_approx()
@@ -662,7 +679,7 @@ func surface(dt,cursor = get_viewport().get_mouse_position()):
 		pilot.rotation.y = atan2(aim.x, -aim.y/cam.basis.y.z)
 		aim_hold = .17
 	if firing and cooldown<=0:
-		cooldown = .18-.025*mini(3,stock[2])
+		cooldown = gun.interval*(1.-.025*mini(3,stock[2])/.18)
 		line.visible = true
 		line.modulate.a = 1
 		fx.fire(start,aim)
@@ -675,20 +692,22 @@ func surface(dt,cursor = get_viewport().get_mouse_position()):
 		if target:
 			if impacts_enabled and hybrid and render_style==2:
 				var contact = cam.unproject_position(target.global_position+Vector3.UP*.36)
-				var lethal = target.armor<=1
+				var lethal = target.armor<=gun.damage
 				fx.impact(contact,lethal)
 				if lethal: hit_stop = .042
-			destroy(target)
+			destroy(target,gun)
+	loot_bar.text = loot.status()
+	if loot.prompt()!="": info = loot.prompt()
 	hud.get_child(0).text = "%s     /     SUIT %d     •     ICE %d     •     CONTACTS %d     •     KILLS %d     •     SHIP %.1f m" % [NAMES[site],hp,mined,swarm.size(),fx.kills,top.angle_to(home.position.normalized())*radius]
 	hud.get_child(1).text = info
 	if hp<=0: new_run()
 
 # Aim down to the surface at the range limit. A straight shot from the
 # muzzle must reach the ground before it can cross the geometric horizon.
-func ground_hit(muzzle,aim):
+func ground_hit(muzzle,aim,reach=RANGE_M):
 	if aim.is_zero_approx(): return muzzle
 	var local_radius = -globe.position.y
-	var arc = minf(RANGE_M/local_radius,acos(local_radius/(muzzle.y-globe.position.y)))
+	var arc = minf(reach/local_radius,acos(local_radius/(muzzle.y-globe.position.y)))
 	var center = globe.position + Vector3.UP*local_radius*cos(arc)
 	# The landing circle projects to an ellipse below the muzzle.
 	var slope = -cam.basis.y.z
@@ -699,13 +718,14 @@ func ground_hit(muzzle,aim):
 	var point = direction*length-offset
 	return center+Vector3(point.x,0,point.y)
 
-func destroy(mob):
-	mob.armor -= 1
+func destroy(mob,weapon=null):
+	mob.armor -= weapon.damage if weapon!=null else 1
 	if mob.armor>0:
 		fx.explode(cam.unproject_position(mob.global_position),Color("e867ff"),false)
 		return
 	var pixel = cam.unproject_position(mob.global_position+Vector3.UP*.36)
 	fx.explode(pixel,Color("ff5380") if site else CYAN)
+	loot.drop(self,mob.position.normalized(),mob.role==4,weapon)
 	swarm.erase(mob)
 	mob.queue_free()
 

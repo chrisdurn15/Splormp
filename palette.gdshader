@@ -59,7 +59,7 @@ void fragment(){
 		float level=clamp(floor(value*8.)/7.,0.,1.);
 		if(look_id==1) level=smoothstep(.12,1.02,value);
 		if(look_id==2){
-			level=.17+.3*smoothstep(.42,.47,value)+.36*smoothstep(.65,.69,value);
+			level=.16+.32*smoothstep(.434,.452,value)+.37*smoothstep(.661,.679,value);
 			level+=.08*(b-.5);
 		}
 		if(look_id==3){

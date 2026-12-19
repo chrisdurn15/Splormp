@@ -2,6 +2,10 @@
 
 Open project.godot in Godot 4.7.2, wait for import and press F5. Keyboard and mouse prototype. The name is provisional.
 
+## Surface loot
+
+Walk near green shards for XP. Press **F** by a yellow crate to take its weapon and **Q** to switch back to the starter. [Weapon and modifier catalogue](docs/arsenal.md)
+
 ## Resolution testing
 
 Run the game in a separate window. If Godot embeds it in the editor, turn off Embed Game in the Game panel and restart with F5.
