@@ -45,7 +45,13 @@ func run():
 			if frame in [32,51]: assert(before==g.age)
 		else: g.surface(dt,cursor)
 		if shot: trigger(false)
-		if frame==4: assert(g.fx.impacts.is_empty() and g.hit_stop==0.)
+		if frame==4:
+			assert(g.fx.impacts.is_empty() and g.hit_stop==0.)
+			assert(g.fx.comic and g.fx.kick()>.8)
+			var tip = g.pilot.rifle.to_global(Vector3(0,0,.68))
+			assert(g.fx.origin.distance_to(g.cam.unproject_position(tip))<.1)
+			assert(g.fx.origin.distance_to(g.fx.endpoint)>100.)
+		if frame==12: assert(g.fx.kick()==0. and g.fx.flash<=0.)
 		if frame in [15,23]: assert(not g.fx.impacts.is_empty() and g.hit_stop==0.)
 		if frame in [31,50]: assert(g.fx.impacts.back()[2] and g.hit_stop>0)
 		await process_frame

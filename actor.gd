@@ -6,6 +6,7 @@ const Snow = Color("f7f1df")
 const Fire = Color("ff572b")
 const Mint = Color("43fff6")
 var torso = Node3D.new()
+var rifle
 var legs = []
 var arms = []
 var phase = 0.
@@ -47,6 +48,13 @@ func setup(parent,id,material_id=0):
 				block(0,-.09,0,.15,.21,.23,Snow)
 				block(0,-.23,.03,.14,.14,.18,Ink)
 				arms.append(part(torso,s*.29,.68))
+			block(0,0,.12,.21,.21,.57,Ink)
+			block(0,.06,.15,.22,.11,.36,Fire)
+			block(0,.13,.06,.12,.05,.19,Snow)
+			block(0,0,.49,.12,.13,.23,Steel)
+			block(0,0,.61,.17,.17,.14,Ink)
+			block(0,0,.65,.18,.18,.045,Mint)
+			rifle = part(torso,.18,.63,.28)
 		"seeker":
 			block(0,.5,0,.49,.36,.49,Ink)
 			block(0,.7,0,.37,.1,.38,Steel)
@@ -178,3 +186,12 @@ func chase(game,n,top,dt):
 			if buried: speed = 3.4
 		4: speed *= .75
 	return n.slerp(goal,minf(1,dt*speed/maxf(.001,n.angle_to(goal)*game.radius)))
+
+func brace(kick):
+	# Positive local Z is forward. Pull the receiver back and raise the muzzle.
+	torso.rotation.x = -.13*kick
+	rifle.position.z = .28-.12*kick
+	rifle.rotation.x = -.18*kick
+	arms[0].rotation.x = -1.12
+	arms[1].rotation.x = -1.42
+	return rifle.to_global(Vector3(0,0,.68))

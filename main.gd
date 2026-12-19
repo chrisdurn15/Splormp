@@ -307,6 +307,8 @@ func label(pos,s,size=14,color=Color.WHITE):
 	draw_string(ThemeDB.fallback_font,pos,s,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
 
 func _draw():
+	# The navigation star field is a screen overlay and must stay off the terrain.
+	if mode in ["ground","ascent"]: return
 	var rng = RandomNumberGenerator.new()
 	rng.seed = 53
 	for j in 420:
@@ -645,9 +647,9 @@ func surface(dt,cursor = get_viewport().get_mouse_position()):
 	var aim = (cursor-start).normalized()
 	cooldown -= dt
 	var line = hud.get_child(3)
-	line.visible = fx.flash>.01
+	line.visible = fx.flash>.01 and not fx.comic
 	line.modulate.a = clampf((fx.flash-.01)/.075,0,1)
-	pilot.torso.rotation.x = -clampf(cooldown-.08,0,.1)*1.35
+	pilot.brace(fx.kick())
 	turret -= dt
 	if turret <= 0 and swarm.size() > 0:
 		var enemy = swarm[0]
@@ -680,15 +682,22 @@ func surface(dt,cursor = get_viewport().get_mouse_position()):
 		aim_hold = .17
 	if firing and cooldown<=0:
 		cooldown = gun.interval*(1.-.025*mini(3,stock[2])/.18)
-		line.visible = true
+		var comic = hybrid and render_style==2 and impacts_enabled
+		line.visible = not comic
 		line.modulate.a = 1
-		fx.fire(start,aim)
 		var end = target.global_position+Vector3.UP*.36 if target else impact
 		var fraction = clear_fraction(muzzle,end)
 		if fraction<1:
 			target = null
 			best *= fraction
-		line.points = PackedVector2Array([start+aim*minf(18,best),start+aim*best])
+		var contact_point = start.lerp(cam.unproject_position(end),fraction)
+		fx.fire(gun,comic)
+		var barrel = cam.unproject_position(pilot.brace(fx.kick()))
+		if best < start.distance_to(barrel)+4: barrel = start+aim*best*.45
+		line.points = PackedVector2Array([barrel,contact_point])
+		fx.origin = barrel
+		fx.endpoint = contact_point
+		fx.facing = aim
 		if target:
 			if impacts_enabled and hybrid and render_style==2:
 				var contact = cam.unproject_position(target.global_position+Vector3.UP*.36)

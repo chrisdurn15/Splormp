@@ -21,7 +21,7 @@ For the automated display check, use a dedicated graphical test session with a p
 ![Hangar](docs/hangar.png)
 ![Comic rifle impact](docs/comic.gif)
 
-Press 3 on foot for Comic. I toggles the local ink burst and 42 ms kill pause. Misses, turret fire and enemy attacks do not trigger these accents. The silent preview uses a staged encounter at 30 frames per second. Run Godot with `--script check_impacts.gd` to test hit timing and write the frames to the Godot user data folder.
+Press 3 on foot for Comic. I toggles the comic muzzle flash, tapered tracer, hit burst and 42 ms kill pause. Recoil and firing pitch vary with the weapon. [Watch with sound](docs/comic.mp4). This staged preview runs at 30 frames per second with the game’s synthesized sounds mixed at fixed pitch. Run Godot with `--script check_impacts.gd` to test hit timing and write the frames to the Godot user data folder.
 
 ## First flight
 
@@ -145,7 +145,7 @@ Press L to land, then 1–8 to swap rendering while playing. The default is 3 wi
 |---|---|---|---|
 | 1 | Hybrid · prior pixel grid and ink | [View](docs/renders/render0-1.png) | [View](docs/renders/render1-1.png) |
 | 2 | Miniature · soft focus around the edges | [View](docs/renders/render0-2.png) | [View](docs/renders/render1-2.png) |
-| 3 | Comic · ink outlines and halftone dots | [View](docs/renders/render0-3.png) | [View](docs/renders/render1-3.png) |
+| 3 | Comic · bold ink and cel shading | [View](docs/renders/render0-3.png) | [View](docs/renders/render1-3.png) |
 | 4 | Gouache · warm wash and brush grain | [View](docs/renders/render0-4.png) | [View](docs/renders/render1-4.png) |
 | 5 | Facets · flat triangle lighting | [View](docs/renders/render0-5.png) | [View](docs/renders/render1-5.png) |
 | 6 | Nightfall · suit light and glowing seams | [View](docs/renders/render0-6.png) | [View](docs/renders/render1-6.png) |

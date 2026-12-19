@@ -7,6 +7,10 @@ var impacts = []
 var sounds = []
 var kills = 0
 var flash = 0.
+var comic = false
+var endpoint = Vector2.ZERO
+var force = 1.
+var shot_time = 1.
 var origin = Vector2.ZERO
 var facing = Vector2.RIGHT
 
@@ -23,25 +27,36 @@ func _ready():
 		wave.mix_rate = 22050
 		wave.format = AudioStreamWAV.FORMAT_16_BITS
 		var samples = PackedByteArray()
-		var count = 6200 if hit else 2800
+		var count = 6200 if hit else 4900
 		samples.resize(count*2)
 		var phase = 0.
 		for j in count:
 			var t = float(j)/count
-			phase += TAU*(60+210*exp(-9*t) if hit else 180+970*exp(-8*t))/22050.
-			var v = sin(phase)*.53+noise.randf_range(-.45,.45)*(1 if hit else exp(-18*t))
-			samples.encode_s16(j*2,int(23000*v*pow(1-t,4)))
+			var hz = 60+210*exp(-9*t) if hit else 78+340*exp(-24*t)
+			phase += TAU*hz/wave.mix_rate
+			var crack = noise.randf_range(-1.,1.)
+			var v = sin(phase)*.53+crack*.45
+			if not hit:
+				# Sharp attack, descending low punch and a short mechanical return.
+				var bolt = exp(-absf(t-.39)*65.)
+				v = tanh(1.4*sin(phase)+.4*sin(phase*2.1)+crack*(2.7*exp(-15*t)+bolt))
+			samples.encode_s16(j*2,int(27000*v*pow(1-t,4 if hit else 2)))
 		wave.data = samples
 		player.stream = wave
 		player.volume_db = -10
 		player.max_polyphony = 4
 		sounds.append(player)
 
-func fire(start,aim):
-	origin = start
-	facing = aim
-	flash = .085
-	sounds[0].pitch_scale = randf_range(.94,1.06)
+func kick():
+	return force*pow(maxf(0.,1.-shot_time/.135),2)
+
+func fire(gun,accent):
+	comic = accent
+	shot_time = 0.
+	force = clampf(.65+gun.interval*1.8,.74,1.52)
+	flash = .105 if comic else .085
+	sounds[0].pitch_scale = randf_range(.96,1.04)/sqrt(force)
+	sounds[0].volume_db = -8.+(force-1.)*5.
 	sounds[0].play()
 	queue_redraw()
 
@@ -56,6 +71,7 @@ func explode(pos,tint,kill=true):
 	queue_redraw()
 
 func _process(dt):
+	shot_time += dt
 	if flash<=0 and bursts.is_empty() and impacts.is_empty(): return
 	for i in range(impacts.size()-1,-1,-1):
 		impacts[i][3] += dt
@@ -67,8 +83,10 @@ func _process(dt):
 	queue_redraw()
 
 func _draw():
-	if flash>0:
-		var p = origin+facing*18
+	if flash>0 and comic:
+		draw_shot()
+	elif flash>0:
+		var p = origin
 		var power = flash/.085
 		for angle in [-.75,0.,.75]:
 			draw_line(p,p+facing.rotated(angle)*power*(34 if angle==0 else 17),Color("ffab36"),6)
@@ -120,3 +138,29 @@ func draw_hit(hit):
 		var length = (1.-t/.19)*(30+12*(j%3))*size
 		var w = v.orthogonal()*size*(2.7 if j%2 else 1.5)
 		draw_colored_polygon(PackedVector2Array([start-w,start+w,start+v*length]),INK if j%2 else PAPER)
+
+func draw_shot():
+	var t = clampf(shot_time/.105,0.,1.)
+	var ray = endpoint-origin
+	var side = ray.normalized().orthogonal()
+	var hot = Color("ff7022")
+	var gold = Color("ffce32")
+	# Let the white core zip away while the muzzle flame collapses.
+	if ray.length()>6.:
+		var tail = origin+ray*t*t
+		for layer in [[4.2,INK],[2.8,hot],[1.5,PAPER]]:
+			var w = side*layer[0]*force*(1.-t)
+			draw_colored_polygon(PackedVector2Array([tail-w,endpoint,tail+w]),layer[1])
+		for sign_dir in [-1,1]:
+			var start = origin+ray*(.12+.33*t)+side*sign_dir*(6.+7.*t)
+			draw_line(start,start+ray*.19,INK if sign_dir<0 else PAPER,1.6)
+	var size = force*(1.-t)*minf(1.,ray.length()/54.)
+	if size<.03: return
+	var shape = PackedVector2Array([Vector2(-4,0),Vector2(4,-6),Vector2(1,-21),
+		Vector2(14,-9),Vector2(39,-17),Vector2(28,-5),Vector2(65,0),
+		Vector2(23,6),Vector2(33,16),Vector2(13,9),Vector2(2,23),Vector2(5,6)])
+	for layer in [[1.,INK],[.82,hot],[.65,gold],[.46,PAPER]]:
+		var points = PackedVector2Array()
+		for v in shape:
+			points.append(origin+v.rotated(ray.angle())*size*layer[0])
+		draw_colored_polygon(points,layer[1])
