@@ -30,6 +30,24 @@ func run():
 	game.surface(.60)
 	hold(KEY_A,false)
 	game.launch()
+	assert(game.mode=="ascent")
+	game.lift(1.3)
+	game.set_process(false)
+	await capture("ascent")
+	assert(game.home.position.length()>game.radius+4)
+	game.lift(1.5)
+	assert(game.mode=="orbit")
+	await capture("orbit")
+	game.set_process(true)
+	hold(KEY_M,true)
+	hold(KEY_M,false)
+	game.burn = Vector2(.3,.9)
+	var previous = game.p
+	for key in [KEY_O,KEY_M]:
+		hold(key,true)
+		hold(key,false)
+	assert(game.mode=="map" and game.p==previous and game.burn==Vector2(.3,.9))
+	game.burn = Vector2.ZERO
 	assert(game.mode=="map" and game.fuel>12)
 	var r = game.radii
 	game.burn.x = game.v.length()*(sqrt(2*r[1]/(r[0]+r[1]))-1)
@@ -99,6 +117,8 @@ func run():
 		click.pressed = false
 		Input.parse_input_event(click)
 		Input.flush_buffered_events()
+		var forward = game.pilot.basis.z
+		assert(Vector2(forward.x,-forward.z*game.cam.basis.y.z).normalized().dot(game.fx.facing)>.999)
 		assert(game.fx.flash>0 and game.fx.kills==1 and game.swarm.size()==3)
 		game.fx._process(.045)
 		game.fx.set_process(false)
@@ -116,3 +136,8 @@ func hold(k,down):
 	event.pressed = down
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
+
+func capture(id):
+	if DisplayServer.get_name()=="headless": return
+	for j in 4: await process_frame
+	root.get_texture().get_image().save_png("user://"+id+".png")

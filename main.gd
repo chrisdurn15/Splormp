@@ -42,6 +42,14 @@ const WALK_SPEED = 3.6
 const RANGE_M = 10.5
 const VIEW = 16.0
 var fx
+var ascent = 0.
+var jet
+var orbit_body
+var orbit_clock = 0.
+var relay
+var scenery = []
+var scatter_points = []
+var aim_hold = 0.
 var approach = 0.
 var radius = 72.0
 var deposits = []
@@ -126,6 +134,17 @@ func _unhandled_key_input(e):
 	if k == KEY_R:
 		new_run()
 		return
+	if mode=="ascent":
+		if k in [KEY_M,KEY_SPACE]: finish_launch()
+		return
+	if mode=="orbit":
+		if k in [KEY_O,KEY_M,KEY_ESCAPE,KEY_SPACE]:
+			clear()
+			mode = "map"
+		return
+	if mode=="map" and k==KEY_O:
+		show_orbit(nearby(p,time))
+		return
 	if k == KEY_V and mode == "map":
 		var study = preload("res://styles.tscn").instantiate()
 		hide()
@@ -181,6 +200,15 @@ func _unhandled_key_input(e):
 	queue_redraw()
 
 func _process(delta):
+	if mode=="ascent":
+		lift(delta)
+		return
+	if mode=="orbit":
+		orbit_clock += delta
+		home.position.y = .75+.11*sin(orbit_clock*1.7)
+		home.rotation.y += delta*(Input.get_axis("ui_left","ui_right")+.09)
+		orbit_body.rotate_y(delta*.022)
+		return
 	if mode == "ground":
 		surface(delta)
 		return
@@ -263,7 +291,7 @@ func _draw():
 	label(Vector2(750,272),"X   Clear")
 	label(Vector2(750,300),"S   Solar sail")
 	label(Vector2(26,489),message,16,GOLD)
-	label(Vector2(26,520),"SPACE   Run / pause         T   Warp         L   Land         G   Hangar         V   Art test         R   New seed",14,CYAN)
+	label(Vector2(26,520),"SPACE   Run / pause         T   Warp         L   Land         G   Hangar         V   Art test       O   Ship       R   New seed",14,CYAN)
 
 func model(parent,id,size):
 	var m = MeshInstance3D.new()
@@ -345,14 +373,17 @@ func land(i):
 	mat.set_shader_parameter("base",Color("122741") if i==0 else Color("1b122e"))
 	mat.set_shader_parameter("ridge",Color("648eaa") if i==0 else Color("ad587a"))
 	ball.material_override = mat
-	var kit = preload("res://styles.gd").new()
-	for hex in kit.PALETTES[i*2]: kit.colors.append(Color(hex))
-	kit.voxel_ship(Vector3.ZERO,SHIPS[ship])
-	home = kit.batch_of(kit.blocks)
-	globe.add_child(home)
-	var bounds = load("res://art/"+SHIPS[ship]+".obj").get_aabb()
-	home.scale = Vector3.ONE*2.4/(.28*maxf(bounds.size.x,bounds.size.z))
-	kit.free()
+	make_hull(globe,i*2)
+	aim_hold = 0
+	relay = preload("res://outcrop.gd").create(site,true,0)
+	globe.add_child(relay)
+	place(relay,Vector3(4.9,radius,-3.3).normalized())
+	scenery.clear()
+	for j in 8:
+		var cluster = preload("res://outcrop.gd").create(site,false,j+3)
+		globe.add_child(cluster)
+		cluster.visible = false
+		scenery.append(cluster)
 	place(home,Vector3(-1.6,radius,0).normalized())
 	Actor.shadow(home,.92/home.scale.x)
 	pilot = Actor.new().setup(world,"pilot")
@@ -361,6 +392,7 @@ func land(i):
 	for j in int(4*PI*radius*radius/34):
 		var n = Vector3(randfn(0,1),randfn(0,1),randfn(0,1)).normalized()
 		if n.distance_to(Vector3.UP)*radius > 4: deposits.append(n)
+	scatter_points = deposits.duplicate()
 	refresh_ore(Vector3.UP)
 	caption(22,16,"",17,CYAN)
 	caption(22,472,"",16,GOLD)
@@ -376,6 +408,22 @@ func land(i):
 # Only instantiate rocks inside the local camera neighborhood.
 func refresh_ore(top):
 	last_scan = top
+	# Stable scatter in planet coordinates. Reuse the same mesh variants.
+	for child in globe.get_children():
+		if child.has_meta("scatter"): child.queue_free()
+	var index = 0
+	for n in scatter_points:
+		index += 1
+		if n.distance_squared_to(top)*radius*radius>24*24: continue
+		var offset = Vector3(sin(index*13.41),cos(index*3.9),cos(index*5.23))
+		var spot = (n*radius+offset*2.7).normalized()
+		if spot.distance_to(Vector3.UP)*radius<3.5: continue
+		var prop = MultiMeshInstance3D.new()
+		prop.multimesh = scenery[index%8].multimesh
+		globe.add_child(prop)
+		prop.set_meta("scatter",true)
+		place(prop,spot)
+		prop.rotate_object_local(Vector3.UP,index*.71)
 	for ore in ores: ore.queue_free()
 	ores.clear()
 	for n in deposits:
@@ -387,14 +435,51 @@ func refresh_ore(top):
 
 func launch():
 	if home.position.distance_to(globe.basis.inverse()*Vector3.UP*radius)>2 or mined == 0: return
+	if zoom>20 or cam.size>VIEW+.1: return
+	mode = "ascent"
+	ascent = 0
+	pilot.hide()
+	home.get_child(0).hide()
+	for child in hud.get_children(): child.hide()
+	caption(30,455,"LIFTOFF    /    "+NAMES[site],21,GOLD)
+	caption(30,490,"Space   Skip ascent",14)
+	jet = Node3D.new()
+	world.add_child(jet)
+	for side in [-1,1]:
+		var plume = MeshInstance3D.new()
+		plume.mesh = CylinderMesh.new()
+		plume.mesh.top_radius = .22
+		plume.mesh.bottom_radius = .025
+		plume.mesh.height = 1
+		plume.mesh.radial_segments = 6
+		var mat = StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = CYAN
+		plume.material_override = mat
+		jet.add_child(plume)
+		plume.position = Vector3(side*.51,-.5,0)
+	lift(0.)
+
+func lift(dt):
+	ascent += dt
+	var t = minf(1,ascent/2.65)
+	var altitude = t*t*23
+	var normal = home.position.normalized()
+	home.position = normal*(radius+altitude)
+	globe.position.y = -radius-altitude*.86
+	cam.size = VIEW+altitude*.72
+	jet.position = home.global_position
+	jet.scale.y = .2+minf(2.,altitude)*(.95+.16*sin(83*ascent))
+	if t>=1: finish_launch()
+
+func finish_launch():
 	visited[site] = true
 	fuel = minf(24,fuel+mined*5)-1
 	dry = 9 if mined >= 2 else dry
 	p = planet(site,time)
 	v = velocity(site,time)
 	burn = Vector2.ZERO
-	clear()
-	mode = "map"
+	show_orbit(site)
 	message = "Light frame fitted   /   " if dry == 9 else ""
 	message += "Survey complete • Keep flying" if visited.size()==2 else "Refueled • Chart an intercept with "+NAMES[1-site]
 
@@ -413,6 +498,8 @@ func surface(dt,cursor = get_viewport().get_mouse_position()):
 	if move:
 		globe.rotate(Vector3(-move.y,0,move.x).normalized(),dt*WALK_SPEED/radius)
 		globe.basis = globe.basis.orthonormalized()
+	aim_hold -= dt
+	if move and aim_hold<=0:
 		pilot.rotation.y = atan2(move.x,move.y)
 	pilot.animate(dt,not move.is_zero_approx())
 	var top = globe.basis.inverse()*Vector3.UP
@@ -420,6 +507,8 @@ func surface(dt,cursor = get_viewport().get_mouse_position()):
 	var info = "Find an ore cluster • first deposit is east of the ship"
 	if mined: info = "Return to ship • two samples unlock a lighter frame"
 	if home.position.distance_to(top*radius)<2 and mined: info = "L   Extract     /     Signal log   •   Your clearance expired 812 years ago."
+	if relay.position.distance_to(top*radius)<2.2:
+		info = "Relay 07   /   Incoming transmission from your ship, dated tomorrow." if site==0 else "Gate 03   /   Transit suspended. Please return yesterday."
 	var drilling = false
 	for ore in ores:
 		if ore.position.distance_to(top*radius)<1.55:
@@ -475,7 +564,12 @@ func surface(dt,cursor = get_viewport().get_mouse_position()):
 		if n.angle_to(top)*radius<=RANGE_M and offset.length()<best and (offset.dot(aim)>0 and absf(offset.cross(aim))<17 or offset.length()<18):
 			target = mob
 			best = offset.length()
-	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and cooldown<=0:
+	var firing = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not aim.is_zero_approx()
+	if firing:
+		# Convert the projected shot back to the local walking plane.
+		pilot.rotation.y = atan2(aim.x, -aim.y/cam.basis.y.z)
+		aim_hold = .17
+	if firing and cooldown<=0:
 		cooldown = .18
 		line.visible = true
 		line.modulate.a = 1
@@ -519,3 +613,40 @@ func spawn_normal():
 		if not get_viewport_rect().grow(65).has_point(screen):
 			return globe.basis.inverse()*dir
 	return globe.basis.inverse()*Vector3(19,radius,0).normalized()
+
+func make_hull(parent,palette):
+	var kit = preload("res://styles.gd").new()
+	for hex in kit.PALETTES[palette]: kit.colors.append(Color(hex))
+	kit.voxel_ship(Vector3.ZERO,SHIPS[ship])
+	home = kit.batch_of(kit.blocks)
+	parent.add_child(home)
+	var bounds = load("res://art/"+SHIPS[ship]+".obj").get_aabb()
+	home.scale = Vector3.ONE*2.4/(.28*maxf(bounds.size.x,bounds.size.z))
+	kit.free()
+
+func show_orbit(body):
+	clear()
+	mode = "orbit"
+	orbit_clock = 0
+	warp = 0
+	cam.size = 9
+	var tint = COLORS[body] if body>=0 else CYAN
+	make_hull(world,2 if body==1 else 0)
+	home.scale *= 1.95
+	home.rotation = Vector3(-.15,.95,-.18)
+	home.position.y = .75
+	orbit_body = MeshInstance3D.new()
+	world.add_child(orbit_body)
+	orbit_body.visible = body>=0
+	orbit_body.mesh = SphereMesh.new()
+	orbit_body.scale = Vector3.ONE*36
+	orbit_body.position = -cam.basis.y*19.1+cam.basis.x*3-cam.basis.z*24
+	var mat = ShaderMaterial.new()
+	mat.shader = preload("res://limb.gdshader")
+	mat.set_shader_parameter("sea",tint.darkened(.77))
+	mat.set_shader_parameter("land",tint)
+	orbit_body.material_override = mat
+	caption(30,26,"S P L O R M P     /     SHIP VIEW",15,tint)
+	caption(30,54,NAMES[body]+"   •   VICINITY" if body>=0 else "INTERPLANETARY",22)
+	caption(740,32,"FUEL     %.1f t"%fuel,17,GOLD)
+	caption(30,480,"←  →    Rotate hull       M    Navigation map       /       Flight paused",16)

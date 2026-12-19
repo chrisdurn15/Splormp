@@ -10,7 +10,7 @@ Open project.godot in Godot 4.7.2, wait for import and press F5. Keyboard and mo
 1. Press G to compare the three hulls. Select 1–3 for a cosmetic change. Press L while paused at Rime.
 2. Walk right with D for about half a second. Hold E beside the ore for one second. Walk back left and press L within 2 m of the ship. Two samples in one excursion also reduce dry mass. Z toggles globe view.
 3. Stay longer to fight. Aim with the mouse and hold left click. The ship has a short range defensive turret. Mining accelerates spawning. The cap is 32.
-4. After launch, hold Up to add about 1.8 km/s. Tune with Shift and arrow keys until the gold marker predicts Cinder. Enter commits. T cycles warp speeds. Arrival pauses automatically. Press L for capture and repeat the expedition. R rolls a fresh system.
+4. After launch press M to return to navigation, then hold Up to add about 1.8 km/s. Tune with Shift and arrow keys until the gold marker predicts Cinder. Enter commits. T cycles warp speeds. Arrival pauses automatically. Press L for capture and repeat the expedition. R rolls a fresh system.
 5. S toggles a simplified outward sail force. X clears a plan. Space pauses or resumes. Avoid crossing the star or leaving the chart limit.
 
 ## Learning the code
@@ -36,7 +36,7 @@ The map, stars, spherical ground, trajectory and interface use Godot drawing pri
 
 ## Boundaries
 
-Only stellar gravity and planar motion are simulated. Capture and launch are instant fuel transactions. The forecast samples the next 88,000 seconds. Atlas is a map target only. The planets have spherical collision surfaces and fresh deposits each visit. Memory lasts until closing the game. No save, ship editor, mech, space combat, mobile controls or exported build yet. See docs/design.md for longer-term decisions.
+Only stellar gravity and planar motion are simulated. Capture and launch use simplified fuel costs. Liftoff and the ship view are cinematic. The forecast samples the next 88,000 seconds. Atlas is a map target only. The planets have spherical collision surfaces and fresh deposits each visit. Memory lasts until closing the game. No save, ship editor, mech, space combat, mobile controls or exported build yet. See docs/design.md for longer-term decisions.
 
 ## Art studies
 
@@ -66,3 +66,12 @@ The landed hull uses the selected CC0 Kenney ship converted to blocks. The artic
 The surface camera spans 16 m vertically. Seekers and skitters approach from randomized offscreen points 12–21 m away with varied speeds. The rifle has a flash, recoil and a synthesized report. Both turret and rifle kills trigger debris, a shock ring and a second sound. The counter includes both. Ice seams and glowing fissures are cosmetic.
 
 The smoke test checks offscreen spawning before placing four targets in a repeatable arrangement for screenshots. It supplies an aim point and simulates a mouse press on each planet.
+
+## Flight and field notes
+
+Hold left click to face your shots while moving independently with WASD. Look northeast of touchdown for a broken receiver on Rime or a gate on Cinder. Approach to read its transmission. The scenery is decorative and offers no ballistic cover.
+
+After mining, return within 2 m of the ship and press L. Space skips liftoff. The ship view pauses simulation and shows the selected hull with a stylized planet when inside an encounter zone. Use the arrow keys to turn it and M to return to navigation. O opens the view from the map. No fuel is used by the inspection camera.
+
+![Ascent](docs/ascent.png)
+![Ship view](docs/orbit.png)
