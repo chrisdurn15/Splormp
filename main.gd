@@ -1,0 +1,409 @@
+extends Node2D
+
+const CYAN = Color("66f5da")
+const GOLD = Color("ffc477")
+const CENTER = Vector2(480,265)
+const MU = 40000.0
+const DT = 0.04
+const SHIPS = ["spaceCraft1","spaceCraft3","spaceCraft5"]
+const NAMES = ["RIME","CINDER","ATLAS"]
+const COLORS = [CYAN,Color("fa8660"),Color("bea1ff")]
+var radii = [114.,169.,219.]
+var phases = [0.,0.,0.]
+var time = 0.
+var p = Vector2.ZERO
+var v = Vector2.ZERO
+var burn = Vector2.ZERO
+var fuel = 0.
+var dry = 10.
+var warp = 0
+var sail = false
+var mode = "map"
+var ship = 0
+var site = 0
+var visited = {}
+var message = ""
+var world = Node3D.new()
+var cam = Camera3D.new()
+var hud = CanvasLayer.new()
+var globe: Node3D
+var pilot: MeshInstance3D
+var home: MeshInstance3D
+var ores = []
+var swarm = []
+var hp = 100.
+var age = 0.
+var spawn = 0.
+var cooldown = 0.
+var drill = 0.
+var mined = 0
+var zoom = 11.
+var memory = false
+var turret = 0.
+var accumulator = 0.
+
+func _ready():
+	RenderingServer.set_default_clear_color(Color("080f20"))
+	add_child(world)
+	add_child(cam)
+	add_child(hud)
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.position = Vector3(0,16,14)
+	cam.look_at(Vector3.ZERO)
+	for angle in [35,-145]:
+		var sun = DirectionalLight3D.new()
+		add_child(sun)
+		sun.rotation_degrees = Vector3(-52,angle,0)
+		sun.light_energy = 1.45 if angle == 35 else .6
+	new_run()
+
+func clear():
+	for parent in [world,hud]:
+		for child in parent.get_children():
+			parent.remove_child(child)
+			child.queue_free()
+	queue_redraw()
+
+func new_run():
+	clear()
+	mode = "map"
+	time = 0
+	warp = 0
+	sail = false
+	dry = 10
+	fuel = 12
+	burn = Vector2.ZERO
+	visited.clear()
+	radii = [randf_range(105,120),randf_range(157,176),randf_range(207,222)]
+	phases = [randf_range(-PI,PI),randf_range(-PI,PI),randf_range(-PI,PI)]
+	# Start near a transfer window so a beginner can find an outward intercept.
+	var transfer_time = PI*sqrt(pow((radii[0]+radii[1])/2,3)/MU)
+	phases[1] = phases[0]+PI-transfer_time*sqrt(MU/pow(radii[1],3))
+	p = planet(0,0).normalized()*(radii[0]-21)
+	v = velocity(0,0)
+	message = "L   Descend to Rime for ice" if not memory else "Duplicate pilot record.   L   Descend"
+
+func planet(i,t):
+	var r = radii[i]
+	return Vector2.from_angle(phases[i]+t*sqrt(MU/(r*r*r)))*r
+
+func velocity(i,t):
+	return planet(i,t).normalized().orthogonal()*sqrt(MU/radii[i])
+
+func impulse():
+	return v.normalized()*burn.x + p.normalized()*burn.y
+
+# One drawing unit represents 1,000 km. One clock unit represents 1,000 seconds.
+func gravity(x):
+	return -x.normalized()*(MU-(80 if sail else 0))/maxf(1,x.length_squared())
+
+func step(x,y):
+	var half = y + gravity(x)*DT*.5
+	var end = x + half*DT
+	return [end,half+gravity(end)*DT*.5]
+
+func nearby(x,t):
+	for i in 3:
+		if x.distance_to(planet(i,t)) < 25:
+			return i
+	return -1
+
+func _unhandled_key_input(e):
+	if not e.pressed or e.echo: return
+	var k = e.keycode
+	if k == KEY_R:
+		new_run()
+		return
+	if k == KEY_G and mode != "ground":
+		if mode == "gallery":
+			clear()
+			mode = "map"
+		else: gallery()
+		return
+	if mode == "gallery":
+		if k in [KEY_1,KEY_2,KEY_3]:
+			ship = k-KEY_1
+			clear()
+			mode = "map"
+		return
+	if mode == "ground":
+		if k == KEY_Z: zoom = 40 if zoom < 20 else 11
+		if k == KEY_L: launch()
+		return
+	match k:
+		KEY_SPACE: warp = 1 if warp == 0 else 0
+		KEY_T: warp = (warp+1)%4
+		KEY_X: burn = Vector2.ZERO
+		KEY_S: sail = not sail
+		KEY_ENTER:
+			var cost = (dry+fuel)*(1-exp(-impulse().length()/24))
+			if cost <= fuel:
+				v += impulse()
+				fuel -= cost
+				burn = Vector2.ZERO
+				message = "Burn complete"
+			else: message = "Insufficient propellant"
+		KEY_L:
+			var i = nearby(p,time)
+			if i in [0,1]:
+				var cost = (dry+fuel)*(1-exp(-(v.distance_to(velocity(i,time))+1)/24))
+				if cost <= fuel:
+					fuel -= cost
+					land(i)
+				else: message = "Approach too fast for remaining fuel"
+			else: message = "Enter a solid world's dotted capture zone"
+	queue_redraw()
+
+func _process(delta):
+	if mode == "ground":
+		surface(delta)
+		return
+	if mode != "map": return
+	var axis = Input.get_vector("ui_left","ui_right","ui_down","ui_up")
+	burn += axis*delta*(.35 if Input.is_key_pressed(KEY_SHIFT) else 4.)
+	accumulator += delta*[0,1,6,30][warp]
+	while accumulator >= DT:
+		accumulator -= DT
+		queue_redraw()
+		var old = nearby(p,time)
+		var state = step(p,v)
+		p = state[0]
+		v = state[1]
+		time += DT
+		if p.length() < 15 or p.length() > 540:
+			new_run()
+			message = "Contact lost   /   Flight reset"
+			break
+		if old == -1 and nearby(p,time) >= 0:
+			warp = 0
+			accumulator = 0
+			message = "Encounter   /   L to attempt capture"
+			break
+	if axis: queue_redraw()
+
+func label(pos,s,size=14,color=Color.WHITE):
+	draw_string(ThemeDB.fallback_font,pos,s,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
+
+func _draw():
+	var rng = RandomNumberGenerator.new()
+	rng.seed = 53
+	for j in 420:
+		draw_circle(Vector2(rng.randf()*960,rng.randf()*540),rng.randf_range(.3,1.1),Color(.62,.76,1,rng.randf_range(.15,.65)))
+	if mode != "map": return
+	for i in 3:
+		draw_arc(CENTER,radii[i],0,TAU,160,Color("293854"),1,true)
+		var q = CENTER+planet(i,time)
+		draw_arc(q,25,0,TAU,48,Color(COLORS[i],.4))
+		draw_circle(q,[8,10,16][i],COLORS[i])
+		draw_circle(q+Vector2(3,2),[6,8,13][i],COLORS[i].darkened(.45))
+		label(q+Vector2(13,-13),NAMES[i],12,COLORS[i])
+	for j in 10: draw_circle(CENTER,15+j*2,Color(1,.55,.15,.035))
+	draw_circle(CENTER,15,GOLD)
+	var a = p
+	var b = v+impulse()
+	var last = nearby(a,time)
+	var forecast = "No intercept"
+	for j in range(1,2201):
+		var next = step(a,b)
+		a = next[0]
+		b = next[1]
+		if a.length()<15 or a.length()>540: break
+		if j%5: continue
+		var t = time+j*DT
+		draw_circle(CENTER+a,1,CYAN)
+		var hit = nearby(a,t)
+		if hit >= 0 and last == -1:
+			forecast = NAMES[hit]+"   +%.1f h" % (j*DT/3.6)
+			draw_arc(CENTER+planet(hit,t),25,0,TAU,48,GOLD,2)
+			break
+		last = hit
+	draw_circle(CENTER+p,5,Color.WHITE)
+	draw_line(CENTER+p,CENTER+p+v.normalized()*16,Color.WHITE,2)
+	label(Vector2(26,36),"S P L O R M P",19,CYAN)
+	label(Vector2(26,60),"01    /    FIRST ORBIT",12)
+	label(Vector2(26,130),"PROPELLANT     %.1f t" % fuel)
+	label(Vector2(26,154),"DELTA V     %.2f km/s" % (24*log((dry+fuel)/dry)))
+	label(Vector2(26,178),"SAIL     "+("OPEN" if sail else "STOWED"))
+	label(Vector2(26,238),"PLANNED BURN",13,CYAN)
+	label(Vector2(26,265),"Prograde   %+.2f" % burn.x)
+	label(Vector2(26,288),"Radial        %+.2f" % burn.y)
+	label(Vector2(26,326),forecast,15,GOLD)
+	label(Vector2(750,36),["PAUSED","×1,000","×6,000","×30,000"][warp],18,GOLD)
+	label(Vector2(750,66),"T + %.2f hours" % (time/3.6))
+	label(Vector2(750,160),"↑ ↓   Prograde")
+	label(Vector2(750,188),"← →   Radial")
+	label(Vector2(750,216),"Shift   Fine adjust")
+	label(Vector2(750,244),"Enter   Burn")
+	label(Vector2(750,272),"X   Clear")
+	label(Vector2(750,300),"S   Solar sail")
+	label(Vector2(26,489),message,16,GOLD)
+	label(Vector2(26,520),"SPACE   Run / pause         T   Warp         L   Land         G   Hangar         R   New seed",14,CYAN)
+
+func model(parent,id,size):
+	var m = MeshInstance3D.new()
+	m.mesh = load("res://art/"+id+".obj")
+	parent.add_child(m)
+	var box = m.get_aabb()
+	m.scale = Vector3.ONE*size/box.size[box.size.max_axis_index()]
+	return m
+
+func caption(x,y,s,size=16,color=Color.WHITE):
+	var l = Label.new()
+	hud.add_child(l)
+	l.position = Vector2(x,y)
+	l.add_theme_font_size_override("font_size",size)
+	l.add_theme_color_override("font_color",color)
+	l.add_theme_constant_override("outline_size",5)
+	l.add_theme_color_override("font_outline_color",Color("091225"))
+	l.text = s
+	return l
+
+func gallery():
+	clear()
+	mode = "gallery"
+	cam.size = 18
+	caption(44,30,"S P L O R M P     /     HANGAR    +    01",22,CYAN)
+	caption(44,76,"KENNEY    •    SPACE KIT   1.0                                   SELECT A HULL    1   /   2   /   3",15)
+	for i in 3:
+		var x = (i-1)*5.6
+		var hull = model(world,SHIPS[i],4.1)
+		hull.position = Vector3(x,0,-1.35)
+		hull.rotation_degrees = Vector3(-14,38,0)
+		var crew = model(world,["astronaut","robot","alien"][i],1.25)
+		crew.position = Vector3(x-1,0,2.05)
+		crew.rotate_y(-.4)
+		var prop = model(world,["rocksOre","satelliteDish","rocksOre"][i],1.25)
+		prop.position = Vector3(x+1,0,2.05)
+		caption(104+i*299,435,["01    /    SCRAPPER","02    /    RANGER","03    /    RESEARCH"][i],16,GOLD)
+	caption(44,493,"G    RETURN TO NAVIGATION                                         CC0    /    KENNEY.NL",14,CYAN)
+
+func place(m,n):
+	m.position = n*10
+	var side = Vector3.FORWARD.cross(n).normalized()
+	if side.is_zero_approx(): side = Vector3.RIGHT
+	var scale3 = m.scale
+	m.basis = Basis(side,n,side.cross(n)).rotated(n,.4)
+	m.scale = scale3
+
+func land(i):
+	clear()
+	mode = "ground"
+	site = i
+	warp = 0
+	zoom = 11
+	cam.size = zoom
+	hp = 100
+	age = 0
+	spawn = 3
+	mined = 0
+	drill = 0
+	swarm.clear()
+	ores.clear()
+	globe = Node3D.new()
+	world.add_child(globe)
+	globe.position.y = -10
+	var ball = MeshInstance3D.new()
+	globe.add_child(ball)
+	ball.mesh = SphereMesh.new()
+	ball.scale = Vector3.ONE*20
+	var mat = StandardMaterial3D.new()
+	mat.albedo_color = Color("265369") if i == 0 else Color("833d31")
+	ball.material_override = mat
+	home = model(globe,SHIPS[ship],2)
+	place(home,Vector3(-.16,1,0).normalized())
+	pilot = model(world,"astronaut",.9)
+	pilot.position.y = .1
+	for j in 95:
+		var n = Vector3(randfn(0,1),randfn(0,1),randfn(0,1)).normalized()
+		if j == 0: n = Vector3(.22,1,0).normalized()
+		elif n.y > .96: continue
+		var ore = model(globe,"rocksOre",1)
+		place(ore,n)
+		ores.append(ore)
+	caption(22,16,"",17,CYAN)
+	caption(22,472,"",16,GOLD)
+	caption(22,505,"WASD   Walk     Mouse + hold left   Fire     E   Drill     Z   Globe     L   Launch at ship     R   Reset",14)
+	var line = Line2D.new()
+	line.width = 2
+	line.default_color = GOLD
+	hud.add_child(line)
+
+func launch():
+	if home.position.distance_to(globe.basis.inverse()*Vector3.UP*10)>2 or mined == 0: return
+	visited[site] = true
+	fuel = minf(24,fuel+mined*5)-1
+	dry = 9 if mined >= 2 else dry
+	p = planet(site,time)
+	v = velocity(site,time)
+	burn = Vector2.ZERO
+	clear()
+	mode = "map"
+	message = "Light frame fitted   /   " if dry == 9 else ""
+	message += "Survey complete • Keep flying" if visited.size()==2 else "Refueled • Chart an intercept with "+NAMES[1-site]
+
+func surface(dt):
+	age += dt
+	time += dt/1000
+	cam.size = lerpf(cam.size,zoom,minf(1,dt*6))
+	globe.position.y = -(40-cam.size)/2.9
+	var move = Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
+	if move:
+		globe.rotate(Vector3(-move.y,0,move.x).normalized(),dt*.36)
+		pilot.rotation.y = atan2(move.x,move.y)
+	var top = globe.basis.inverse()*Vector3.UP
+	pilot.position.y = globe.position.y+10.06
+	var info = "Find an ore cluster • first deposit is east of the ship"
+	if mined: info = "Return to ship • two samples unlock a lighter frame"
+	if home.position.distance_to(top*10)<2 and mined: info = "L   Extract     /     Signal log   •   Your clearance expired 812 years ago."
+	var drilling = false
+	for ore in ores:
+		if ore.position.distance_to(top*10)<1.55:
+			info = "Hold E   /   Extract ice   %d%%" % int(100*drill)
+			if Input.is_key_pressed(KEY_E):
+				drilling = true
+				drill += dt
+				if drill >= 1:
+					mined += 1
+					memory = true
+					ores.erase(ore)
+					ore.queue_free()
+					drill = 0
+			break
+	if not drilling: drill = 0
+	spawn -= dt*(3 if drilling else 1)
+	if spawn <= 0 and swarm.size()<32:
+		spawn = maxf(.42,3-age*.07)
+		var mob = model(globe,"alien" if site else "robot",.8)
+		place(mob,globe.basis.inverse()*Vector3(sin(age)*.56,.8285,cos(age)*.56).normalized())
+		swarm.append(mob)
+	var start = cam.unproject_position(pilot.position)
+	var aim = (get_viewport().get_mouse_position()-start).normalized()
+	cooldown -= dt
+	var line = hud.get_child(3)
+	line.visible = cooldown>.105
+	turret -= dt
+	if turret <= 0 and swarm.size() > 0:
+		var enemy = swarm[0]
+		if enemy.position.distance_to(home.position) < 4:
+			swarm.erase(enemy)
+			enemy.queue_free()
+			turret = 2.5
+	var target = null
+	var best = 9999.
+	for mob in swarm:
+		var n = mob.position.normalized()
+		place(mob,n.slerp(top,minf(1,dt*.12/maxf(.001,n.angle_to(top)))))
+		if n.dot(top)>.998: hp -= dt*14
+		var offset = cam.unproject_position(mob.global_position)-start
+		if n.dot(top)>.7 and offset.length()<best and (offset.dot(aim)>0 and absf(offset.cross(aim))<24 or offset.length()<22):
+			target = mob
+			best = offset.length()
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and cooldown<=0:
+		cooldown = .18
+		line.points = PackedVector2Array([start,start+aim*minf(best,380)])
+		if target:
+			swarm.erase(target)
+			target.queue_free()
+	hud.get_child(0).text = "%s     /     SUIT %d     •     ICE %d     •     CONTACTS %d     •     SHIP %.1f m" % [NAMES[site],hp,mined,swarm.size(),top.angle_to(home.position.normalized())*10]
+	hud.get_child(1).text = info
+	if hp<=0: new_run()

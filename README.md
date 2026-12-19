@@ -1,0 +1,39 @@
+# Splormp | First Orbit
+
+Open project.godot in Godot 4.7.2, wait for import and press F5. Keyboard and mouse prototype. The name is provisional.
+
+![Hangar](docs/hangar.png)
+![Surface](docs/surface.png)
+
+## First flight
+
+1. Press G to compare the three hulls. Select 1–3 for a cosmetic change. Press L while paused at Rime.
+2. Walk right with D for about half a second. Hold E beside the ore for one second. Walk back left and press L within 2 m of the ship. Two samples in one excursion also reduce dry mass. Z toggles globe view.
+3. Stay longer to fight. Aim with the mouse and hold left click. The ship has a short range defensive turret. Mining accelerates spawning. The cap is 32.
+4. After launch, hold Up to add about 1.8 km/s. Tune with Shift and arrow keys until the gold marker predicts Cinder. Enter commits. T cycles warp speeds. Arrival pauses automatically. Press L for capture and repeat the expedition. R rolls a fresh system.
+5. S toggles a simplified outward sail force. X clears a plan. Space pauses or resumes. Avoid crossing the star or leaving the chart limit.
+
+## Learning the code
+
+In main.gd, p means position and v means velocity. planet() moves each world on a circular orbit. step() advances the ship by a small amount of time, using half a gravity kick on each side of the movement. Both the dotted forecast and the live simulation call that same function. Changing MU changes the star's gravity. Try altering the spawn interval in surface() for a simpler first edit.
+
+Run godot --headless --import then godot --headless -s check.gd. The smoke test walks, mines, launches, burns and checks the Cinder encounter. With graphics enabled the test also writes screenshots to user://.
+
+## Art register
+
+All eight OBJ models and their corresponding MTL files come from [Kenney Space Kit 1.0](https://kenney.nl/assets/space-kit) via [this pinned mirror](https://github.com/ETdoFresh/kenney.nl/tree/45df48c4d45f8716216b1a9e22df0b69cd9f5932/space-kit-1.0/Models). CC0, see art/License.txt.
+
+| Files | Use |
+|---|---|
+| spaceCraft1, spaceCraft3, spaceCraft5 | Scrapper, Ranger and Research hulls |
+| astronaut and Textures/astronaut.png | Pilot |
+| robot | Rime enemy and hangar display |
+| alien and Textures/alien.png | Cinder enemy and hangar display |
+| rocksOre | Deposits |
+| satelliteDish | Hangar prop |
+
+The map, stars, spherical ground, trajectory and interface use Godot drawing primitives and the engine font. The hangar is a model comparison. Its display companions are not selectable pilots.
+
+## Boundaries
+
+Only stellar gravity and planar motion are simulated. Capture and launch are instant fuel transactions. The forecast samples the next 88,000 seconds. Atlas is a map target only. The planets are small smooth spheres with fresh deposits each visit. Memory lasts until closing the game. No save, ship editor, mech, space combat, mobile controls or exported build yet. See docs/design.md for longer-term decisions.
