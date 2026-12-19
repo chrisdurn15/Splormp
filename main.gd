@@ -21,6 +21,12 @@ var sail = false
 var mode = "map"
 var ship = 0
 var site = 0
+var terrain
+var world_seed
+var stock = [0,0,0]
+var region_label
+var wave_index = 0
+var depleted = [{},{}]
 var visited = {}
 var message = ""
 var world = Node3D.new()
@@ -94,6 +100,8 @@ func new_run():
 	fuel = 12
 	burn = Vector2.ZERO
 	visited.clear()
+	world_seed = randi() % 2000000000
+	depleted = [{},{}]
 	radii = [randf_range(105,120),randf_range(157,176),randf_range(207,222)]
 	phases = [randf_range(-PI,PI),randf_range(-PI,PI),randf_range(-PI,PI)]
 	# Start near a transfer window so a beginner can find an outward intercept.
@@ -332,7 +340,7 @@ func gallery():
 	caption(44,493,"G    RETURN TO NAVIGATION                                         CC0    /    KENNEY.NL",14,CYAN)
 
 func place(m,n):
-	m.position = n*radius
+	m.position = n*terrain.distance_at(n)
 	var side = Vector3.FORWARD.cross(n).normalized()
 	if side.is_zero_approx(): side = Vector3.RIGHT
 	var scale3 = m.scale
@@ -362,11 +370,10 @@ func land(i):
 	globe.position.y = -radius
 	var ball = MeshInstance3D.new()
 	globe.add_child(ball)
-	ball.mesh = SphereMesh.new()
-	ball.mesh.radial_segments = 192
-	ball.mesh.rings = 96
-	ball.mesh.height = radius*2
-	ball.mesh.radius = radius
+	terrain = preload("res://terrain.gd").new(i,radius,world_seed+i)
+	stock = [0,0,0]
+	wave_index = 0
+	ball.mesh = terrain.mesh
 	var mat = ShaderMaterial.new()
 	mat.shader = preload("res://regolith.gdshader")
 	mat.set_shader_parameter("ice",i==0)
@@ -390,7 +397,7 @@ func land(i):
 	pilot.position.y = .1
 	deposits = [Vector3(2.2,radius,0).normalized(),Vector3(-4,radius,-3).normalized()]
 	for j in int(4*PI*radius*radius/34):
-		var n = Vector3(randfn(0,1),randfn(0,1),randfn(0,1)).normalized()
+		var n = Vector3(terrain.rng.randfn(0,1),terrain.rng.randfn(0,1),terrain.rng.randfn(0,1)).normalized()
 		if n.distance_to(Vector3.UP)*radius > 4: deposits.append(n)
 	scatter_points = deposits.duplicate()
 	refresh_ore(Vector3.UP)
@@ -403,6 +410,7 @@ func land(i):
 	hud.add_child(line)
 	fx = preload("res://combat_fx.gd").new()
 	hud.add_child(fx)
+	region_label = caption(22,45,"",14,Color.WHITE)
 	approach = randf()*TAU
 
 # Only instantiate rocks inside the local camera neighborhood.
@@ -428,7 +436,8 @@ func refresh_ore(top):
 	ores.clear()
 	for n in deposits:
 		if n.distance_squared_to(top)*radius*radius > 18*18: continue
-		var ore = Actor.new().setup(globe,"ore")
+		if depleted[site].has(n): continue
+		var ore = Actor.new().setup(globe,"ore",terrain.resource(n))
 		place(ore,n)
 		ore.set_meta("normal",n)
 		ores.append(ore)
@@ -475,7 +484,7 @@ func lift(dt):
 func finish_launch():
 	visited[site] = true
 	fuel = minf(24,fuel+mined*5)-1
-	dry = 9 if mined >= 2 else dry
+	dry = 9 if stock[1]>0 else dry
 	p = planet(site,time)
 	v = velocity(site,time)
 	burn = Vector2.ZERO
@@ -485,8 +494,9 @@ func finish_launch():
 
 func surface(dt,cursor = get_viewport().get_mouse_position()):
 	cam.size = lerpf(cam.size,zoom,minf(1,dt*9))
-	globe.position.y = -radius*(1-inverse_lerp(VIEW,radius*4.2,cam.size))
-	pilot.position.y = globe.position.y+radius+.06
+	var ground_radius = terrain.distance_at(globe.basis.inverse()*Vector3.UP)
+	globe.position.y = -ground_radius*(1-inverse_lerp(VIEW,radius*4.2,cam.size))
+	pilot.position.y = globe.position.y+ground_radius+.06
 	fx.visible = zoom<=20 and cam.size<=VIEW+.1
 	if zoom>20 or cam.size>VIEW+.1:
 		hud.get_child(3).visible = false
@@ -504,20 +514,29 @@ func surface(dt,cursor = get_viewport().get_mouse_position()):
 	pilot.animate(dt,not move.is_zero_approx())
 	var top = globe.basis.inverse()*Vector3.UP
 	if top.distance_to(last_scan)*radius>3: refresh_ore(top)
-	var info = "Find an ore cluster • first deposit is east of the ship"
-	if mined: info = "Return to ship • two samples unlock a lighter frame"
+	var height = terrain.distance_at(top)
+	globe.position.y = -height
+	pilot.position.y = .06
+	var zone = terrain.region(top)
+	region_label.text = "%s    /    %+.1f m      •      TITANIUM %d      •      FLUX %d" % [terrain.REGIONS[site][zone],height-radius,stock[1],stock[2]]
+	var info = "Mine cyan ice for launch • gold titanium lightens the ship • violet flux boosts fire rate"
+	if mined: info = "Return to ship • gold titanium unlocks a lighter frame"
 	if home.position.distance_to(top*radius)<2 and mined: info = "L   Extract     /     Signal log   •   Your clearance expired 812 years ago."
 	if relay.position.distance_to(top*radius)<2.2:
 		info = "Relay 07   /   Incoming transmission from your ship, dated tomorrow." if site==0 else "Gate 03   /   Transit suspended. Please return yesterday."
 	var drilling = false
 	for ore in ores:
-		if ore.position.distance_to(top*radius)<1.55:
-			info = "Hold E   /   Extract ice   %d%%" % int(100*drill)
+		if ore.position.distance_to(top*height)<1.55:
+			var kind = terrain.resource(ore.get_meta("normal"))
+			info = "Hold E   /   Extract %s   %d%%" % [terrain.METALS[kind],int(100*drill)]
 			if Input.is_key_pressed(KEY_E):
 				drilling = true
 				drill += dt
 				if drill >= 1:
-					mined += 1
+					stock[kind] += 1
+					mined = stock[0]
+					if kind!=0 or ore.get_meta("normal").distance_to(Vector3.UP)*radius>3:
+						depleted[site][ore.get_meta("normal")] = true
 					memory = true
 					deposits.erase(ore.get_meta("normal"))
 					ores.erase(ore)
@@ -531,6 +550,9 @@ func surface(dt,cursor = get_viewport().get_mouse_position()):
 		var mob = Actor.new().setup(globe,"skitter" if site else "seeker")
 		place(mob,spawn_normal())
 		mob.set_meta("pace",randf_range(1.45,2.15))
+		var variants = [[0,1,0,3,2,4],[0,2,1,3,0,4],[0,4,2,0,1,3]]
+		mob.specialize(variants[zone][wave_index%6])
+		wave_index += 1
 		swarm.append(mob)
 	var muzzle = pilot.position+Vector3.UP*.8
 	var start = cam.unproject_position(muzzle)
@@ -543,7 +565,7 @@ func surface(dt,cursor = get_viewport().get_mouse_position()):
 	turret -= dt
 	if turret <= 0 and swarm.size() > 0:
 		var enemy = swarm[0]
-		if enemy.position.distance_to(home.position) < 4:
+		if not enemy.buried and enemy.position.distance_to(home.position) < 4:
 			destroy(enemy)
 			turret = 2.5
 	var target = null
@@ -553,13 +575,14 @@ func surface(dt,cursor = get_viewport().get_mouse_position()):
 	aim = projected.normalized()
 	for mob in swarm:
 		var n = mob.position.normalized()
-		place(mob,n.slerp(top,minf(1,dt*mob.get_meta("pace")/maxf(.001,n.angle_to(top)*radius))))
+		place(mob,mob.chase(self,n,top,dt))
 		var up = mob.position.normalized()
 		var front = top.slide(up).normalized()
 		if front.length_squared()>.9:
 			mob.basis = Basis(up.cross(front).normalized(),up,front)
 		mob.animate(dt)
-		if n.distance_to(top)*radius<.63: hp -= dt*14
+		if mob.buried: continue
+		if n.distance_to(top)*radius<.63: hp -= dt*(26 if mob.role==4 else 14)
 		var offset = cam.unproject_position(mob.global_position+Vector3.UP*.36)-start
 		if n.angle_to(top)*radius<=RANGE_M and offset.length()<best and (offset.dot(aim)>0 and absf(offset.cross(aim))<17 or offset.length()<18):
 			target = mob
@@ -570,10 +593,15 @@ func surface(dt,cursor = get_viewport().get_mouse_position()):
 		pilot.rotation.y = atan2(aim.x, -aim.y/cam.basis.y.z)
 		aim_hold = .17
 	if firing and cooldown<=0:
-		cooldown = .18
+		cooldown = .18-.025*mini(3,stock[2])
 		line.visible = true
 		line.modulate.a = 1
 		fx.fire(start,aim)
+		var end = target.global_position+Vector3.UP*.36 if target else impact
+		var fraction = clear_fraction(muzzle,end)
+		if fraction<1:
+			target = null
+			best *= fraction
 		line.points = PackedVector2Array([start+aim*minf(18,best),start+aim*best])
 		if target:
 			destroy(target)
@@ -584,18 +612,24 @@ func surface(dt,cursor = get_viewport().get_mouse_position()):
 # Aim down to the surface at the range limit. A straight shot from the
 # muzzle must reach the ground before it can cross the geometric horizon.
 func ground_hit(muzzle,aim):
-	var arc = minf(RANGE_M/radius,acos(radius/(muzzle.y-globe.position.y)))
-	var center = globe.position + Vector3.UP*radius*cos(arc)
+	if aim.is_zero_approx(): return muzzle
+	var local_radius = -globe.position.y
+	var arc = minf(RANGE_M/local_radius,acos(local_radius/(muzzle.y-globe.position.y)))
+	var center = globe.position + Vector3.UP*local_radius*cos(arc)
 	# The landing circle projects to an ellipse below the muzzle.
 	var slope = -cam.basis.y.z
 	var direction = Vector2(aim.x,aim.y/slope).normalized()
 	var offset = Vector2(0,(muzzle.y-center.y)*cam.basis.y.y/slope)
 	var along = direction.dot(offset)
-	var length = along+sqrt(maxf(0,pow(radius*sin(arc),2)-offset.length_squared()+along*along))
+	var length = along+sqrt(maxf(0,pow(local_radius*sin(arc),2)-offset.length_squared()+along*along))
 	var point = direction*length-offset
 	return center+Vector3(point.x,0,point.y)
 
 func destroy(mob):
+	mob.armor -= 1
+	if mob.armor>0:
+		fx.explode(cam.unproject_position(mob.global_position),Color("e867ff"),false)
+		return
 	var pixel = cam.unproject_position(mob.global_position+Vector3.UP*.36)
 	fx.explode(pixel,Color("ff5380") if site else CYAN)
 	swarm.erase(mob)
@@ -650,3 +684,15 @@ func show_orbit(body):
 	caption(30,54,NAMES[body]+"   •   VICINITY" if body>=0 else "INTERPLANETARY",22)
 	caption(740,32,"FUEL     %.1f t"%fuel,17,GOLD)
 	caption(30,480,"←  →    Rotate hull       M    Navigation map       /       Flight paused",16)
+
+# Sample the sightline in planet coordinates only when the rifle fires.
+func clear_fraction(start,end):
+	var a = globe.to_local(start)
+	var b = globe.to_local(end)
+	var steps = ceili(a.distance_to(b)/.12)
+	for j in range(1,steps):
+		var f = float(j)/steps
+		var point = a.lerp(b,f)
+		if point.length()<terrain.distance_at(point.normalized())-.015:
+			return f
+	return 1.

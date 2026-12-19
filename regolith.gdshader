@@ -26,6 +26,12 @@ void fragment(){
 	if(seam<.011) col = ice ? vec3(.14,.46,.54) : vec3(.95,.16,.045);
 	if(h>.67) col=mix(col,ice ? vec3(.46,.72,.82) : vec3(.63,.23,.18),.72);
 	if(hash(p+1.)>.976) col*=.41;
+	float height = COLOR.r*6.-2.;
+	vec3 low = ice ? vec3(.022,.25,.34) : vec3(.12,.04,.066);
+	vec3 high = ice ? vec3(.315,.455,.56) : vec3(.19,.115,.2);
+	col=mix(col,low*(.56+h),1.-smoothstep(-1.,-.64,height));
+	col=mix(col,high*(.36+h*.74),smoothstep(1.,1.5,height));
+	if(height>1.24 && fract(height*1.75)<.12) col*=.64;
 	ALBEDO=col;
 	ROUGHNESS=1.;
 }

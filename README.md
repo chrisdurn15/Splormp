@@ -8,7 +8,7 @@ Open project.godot in Godot 4.7.2, wait for import and press F5. Keyboard and mo
 ## First flight
 
 1. Press G to compare the three hulls. Select 1–3 for a cosmetic change. Press L while paused at Rime.
-2. Walk right with D for about half a second. Hold E beside the ore for one second. Walk back left and press L within 2 m of the ship. Two samples in one excursion also reduce dry mass. Z toggles globe view.
+2. Walk right with D for about half a second. Hold E beside the ore for one second. Walk back left and press L within 2 m of the ship. Mining titanium reduces dry mass at launch. Z toggles globe view.
 3. Stay longer to fight. Aim with the mouse and hold left click. The ship has a short range defensive turret. Mining accelerates spawning. The cap is 32.
 4. After launch press M to return to navigation, then hold Up to add about 1.8 km/s. Tune with Shift and arrow keys until the gold marker predicts Cinder. Enter commits. T cycles warp speeds. Arrival pauses automatically. Press L for capture and repeat the expedition. R rolls a fresh system.
 5. S toggles a simplified outward sail force. X clears a plan. Space pauses or resumes. Avoid crossing the star or leaving the chart limit.
@@ -36,7 +36,7 @@ The map, stars, spherical ground, trajectory and interface use Godot drawing pri
 
 ## Boundaries
 
-Only stellar gravity and planar motion are simulated. Capture and launch use simplified fuel costs. Liftoff and the ship view are cinematic. The forecast samples the next 88,000 seconds. Atlas is a map target only. The planets have spherical collision surfaces and fresh deposits each visit. Memory lasts until closing the game. No save, ship editor, mech, space combat, mobile controls or exported build yet. See docs/design.md for longer-term decisions.
+Only stellar gravity and planar motion are simulated. Capture and launch use simplified fuel costs. Liftoff and the ship view are cinematic. The forecast samples the next 88,000 seconds. Atlas is a map target only. Surface movement follows the generated terrain mesh. Memory lasts until closing the game. No save, ship editor, mech, space combat, mobile controls or exported build yet. See docs/design.md for longer-term decisions.
 
 ## Art studies
 
@@ -50,7 +50,7 @@ All use the same terrain seed and Kenney spaceCraft1. Red Basin uses the origina
 
 ## Surface scale
 
-Rime has a 72 m gameplay radius and Cinder has a 108 m radius. Walking at 3.6 m/s takes about 2 min 6 s and 3 min 9 s respectively for a full great circle. Z pauses the surface while showing the globe. The rifle uses instant hits with a 10.5 m surface range and a tracer ending at a target or the ground. Deposits are streamed locally and only persist during the current landing.
+Rime has a 72 m gameplay radius and Cinder has a 108 m radius. Walking at 3.6 m/s takes about 2 min 6 s and 3 min 9 s respectively for a full great circle. Z pauses the surface while showing the globe. The rifle uses instant hits with a 10.5 m surface range and a tracer ending at a target or the ground. Deposits are streamed locally. Only the emergency ice deposit replenishes on landing.
 
 ## Playable voxel surfaces
 
@@ -59,7 +59,7 @@ The flight map and hangar use the original controls. Press L at Rime to try the 
 ![Rime seekers](docs/surface.png)
 ![Cinder skitters](docs/cinder.png)
 
-The landed hull uses the selected CC0 Kenney ship converted to blocks. The articulated pilot, hovering seekers, six-legged skitters and ore clusters use colored Godot primitives in actor.gd. The regolith shader shades the existing spherical surface. Both enemies still share pursuit and damage rules.
+The landed hull uses the selected CC0 Kenney ship converted to blocks. The articulated pilot, hovering seekers, six-legged skitters and ore clusters use colored Godot primitives in actor.gd. The regolith shader blends regional colors by elevation.
 
 ### Combat pass
 
@@ -75,3 +75,19 @@ After mining, return within 2 m of the ship and press L. Space skips liftoff. Th
 
 ![Ascent](docs/ascent.png)
 ![Ship view](docs/orbit.png)
+
+## Planet generation
+
+Each run picks a new seed. Revisit a planet in the same run to see the same terrain and depleted veins. The HUD shows region and elevation. Walk out of the flat landing zone to find ridges, valleys and a rimmed crater. Each face of the cube sphere shares boundary samples with its neighbors. The triangle lookup in terrain.gd places actors on the visible surface. Hills intercept rifle shots. Steep slopes are walkable and decorative rocks have no collision.
+
+| Elevation | Rime | Cinder | Common deposit |
+|---|---|---|---|
+| Below −0.78 m | Glacial lakes | Ash basins | Ice |
+| Middle | Frost plains | Ember flats | Titanium |
+| Above 1.22 m | Ice spires | Basalt peaks | Flux crystal |
+
+Hold E at cyan ice for 5 t of propellant on extraction. One ice is required and departure consumes 1 t. A gold titanium deposit unlocks a lighter frame for the run. Violet flux cuts the firing interval by 25 ms per crystal for this landing, up to three. Flux is spent when you leave.
+
+Red artillery marks a strike with a ring. Step out within one second. Yellow chargers pause before rushing the position you occupied. Cyan burrowers leave a moving shadow and cannot be hit underground. Large purple elites take three hits. Regional spawn mixes vary. These roles can occur on either enemy chassis.
+
+Run godot --headless -s check_planets.gd to verify two seeds on both worlds, cube seams, biome and resource coverage, crater occlusion and enemy actions.

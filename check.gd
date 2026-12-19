@@ -4,6 +4,7 @@ func _initialize():
 func run():
 	var game = load("res://main.tscn").instantiate()
 	root.add_child(game)
+	game.world_seed = 721
 	hold(KEY_V,true)
 	hold(KEY_V,false)
 	await process_frame
@@ -96,7 +97,7 @@ func run():
 			var mob = game.swarm[j]
 			assert(not game.get_viewport_rect().grow(40).has_point(game.cam.unproject_position(mob.global_position)))
 			var a = j*1.57+.55
-			game.place(mob,Vector3(cos(a)*5,game.radius,sin(a)*5).normalized())
+			game.place(mob,Vector3(cos(a)*3.7,game.radius,sin(a)*3.7).normalized())
 		hold(KEY_S,true)
 		game.surface(.045)
 		hold(KEY_S,false)

@@ -40,8 +40,8 @@ func fire(start,aim):
 	sounds[0].play()
 	queue_redraw()
 
-func explode(pos,tint):
-	kills += 1
+func explode(pos,tint,kill=true):
+	if kill: kills += 1
 	var chips = []
 	for j in 17:
 		chips.append(Vector2.from_angle(randf()*TAU)*randf_range(45,215))

@@ -22,7 +22,7 @@ func part(parent,x=0.,y=0.,z=0.):
 	pieces.clear()
 	return b
 
-func setup(parent,id):
+func setup(parent,id,material_id=0):
 	parent.add_child(self)
 	add_child(torso)
 	kind = id
@@ -78,8 +78,8 @@ func setup(parent,id):
 				var x = (j-2)*.16
 				var z = sin(j*3.7)*.21
 				block(x,.08,z,.28,.19,.34,Steel)
-				block(x,h*.5,z,.14,h,.15,Color("139dbc"))
-				block(x,h,z,.14,.13,.15,Mint)
+				block(x,h*.5,z,.14,h,.15,[Color("139dbc"),Color("9b572d"),Color("8146c9")][material_id])
+				block(x,h,z,.14,.13,.15,[Mint,Color("ffb851"),Color("ff9aff")][material_id])
 			part(torso)
 	return self
 
@@ -113,3 +113,68 @@ static func shadow(parent,r):
 	disc.mesh = mesh
 	parent.add_child(disc)
 	disc.position = Vector3(.06,.025,.06)
+
+var role = 0
+var armor = 1
+var timer = 0.
+var locked = Vector3.ZERO
+var buried = false
+var marker
+
+func specialize(type):
+	role = type
+	if role==0: return
+	var tint = [Snow,Color("ff4333"),Color("ffdc49"),Mint,Color("e867ff")][role]
+	if role==4:
+		armor = 3
+		scale *= 1.45
+	for s in [-1,1]:
+		block(s*.23,.59,.18,.1,.24,.34,tint)
+	part(torso)
+	if role==1:
+		marker = MeshInstance3D.new()
+		marker.mesh = TorusMesh.new()
+		marker.mesh.inner_radius = .88
+		marker.mesh.outer_radius = 1.
+		var mat = StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = tint
+		marker.material_override = mat
+		add_child(marker)
+		marker.top_level = true
+		marker.hide()
+
+func chase(game,n,top,dt):
+	var dist = n.angle_to(top)*game.radius
+	var speed = get_meta("pace")
+	var goal = top
+	timer -= dt
+	match role:
+		1: # Artillery locks the ground under the pilot, leaving time to dodge.
+			if timer<=0 and dist<7:
+				locked = top
+				timer = 3.
+			if locked!=Vector3.ZERO:
+				marker.show()
+				marker.global_position = game.globe.to_global(locked*(game.terrain.distance_at(locked)+.14))
+				if timer<2.:
+					if locked.distance_to(top)*game.radius<1.: game.hp -= 12
+					game.fx.explode(game.cam.unproject_position(marker.global_position),Fire,false)
+					marker.hide()
+					locked = Vector3.ZERO
+			if dist<6: speed = 0.
+		2:
+			if timer<=0 and dist<6:
+				timer = 3.
+				locked = top
+			if timer>2.4: speed = 0.
+			elif timer>1.65:
+				goal = locked
+				speed = 8.
+		3:
+			if timer<=0 and dist>4: timer = 3.
+			buried = timer>1.45 and dist>2.2
+			torso.visible = not buried
+			if buried: speed = 3.4
+		4: speed *= .75
+	return n.slerp(goal,minf(1,dt*speed/maxf(.001,n.angle_to(goal)*game.radius)))
