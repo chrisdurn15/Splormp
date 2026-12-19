@@ -37,3 +37,13 @@ The map, stars, spherical ground, trajectory and interface use Godot drawing pri
 ## Boundaries
 
 Only stellar gravity and planar motion are simulated. Capture and launch are instant fuel transactions. The forecast samples the next 88,000 seconds. Atlas is a map target only. The planets are small smooth spheres with fresh deposits each visit. Memory lasts until closing the game. No save, ship editor, mech, space combat, mobile controls or exported build yet. See docs/design.md for longer-term decisions.
+
+## Art studies
+
+Press V from navigation to pause and inspect a small 3D diorama. Use 1–3 to switch, left/right to orbit, Z for close-up and V or Escape to resume. The playable planet still uses the original art.
+
+![Frostline](docs/style0.png)
+![Red Basin](docs/style1.png)
+![Night Shift](docs/style2.png)
+
+All use the same terrain seed and Kenney spaceCraft1. Red Basin uses the original astronaut and recolored hull. Frostline and Night Shift sample the hull into blocks and use a simple block suit. Terrain, suit and deposits use Godot primitives. No additional downloads. To regenerate the captures run godot styles.tscn -- --styles.

@@ -114,6 +114,20 @@ func _unhandled_key_input(e):
 	if k == KEY_R:
 		new_run()
 		return
+	if k == KEY_V and mode == "map":
+		var study = preload("res://styles.tscn").instantiate()
+		hide()
+		set_process(false)
+		set_process_unhandled_key_input(false)
+		add_child(study)
+		study.camera.make_current()
+		study.tree_exited.connect(func():
+			cam.make_current()
+			show()
+			set_process(true)
+			set_process_unhandled_key_input(true)
+		)
+		return
 	if k == KEY_G and mode != "ground":
 		if mode == "gallery":
 			clear()
@@ -237,7 +251,7 @@ func _draw():
 	label(Vector2(750,272),"X   Clear")
 	label(Vector2(750,300),"S   Solar sail")
 	label(Vector2(26,489),message,16,GOLD)
-	label(Vector2(26,520),"SPACE   Run / pause         T   Warp         L   Land         G   Hangar         R   New seed",14,CYAN)
+	label(Vector2(26,520),"SPACE   Run / pause         T   Warp         L   Land         G   Hangar         V   Art test         R   New seed",14,CYAN)
 
 func model(parent,id,size):
 	var m = MeshInstance3D.new()

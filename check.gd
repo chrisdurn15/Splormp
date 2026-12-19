@@ -4,6 +4,15 @@ func _initialize():
 func run():
 	var game = load("res://main.tscn").instantiate()
 	root.add_child(game)
+	hold(KEY_V,true)
+	hold(KEY_V,false)
+	await process_frame
+	assert(not game.is_processing())
+	for key in [KEY_2,KEY_3,KEY_1,KEY_Z,KEY_V]:
+		hold(key,true)
+		hold(key,false)
+		await process_frame
+	assert(game.is_processing() and game.cam.current)
 	for i in 3:
 		if i==1: game.gallery()
 		if i==2: game.land(0)
