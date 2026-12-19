@@ -51,7 +51,15 @@ func run():
 			var tip = g.pilot.rifle.to_global(Vector3(0,0,.68))
 			assert(g.fx.origin.distance_to(g.cam.unproject_position(tip))<.1)
 			assert(g.fx.origin.distance_to(g.fx.endpoint)>100.)
-		if frame==12: assert(g.fx.kick()==0. and g.fx.flash<=0.)
+			assert(g.fx.position.dot(g.fx.facing)<-1. and g.fx.position.length()<2.)
+			assert(g.art_pass.position==Vector2.ZERO)
+			assert(g.art_pass.screen.material.get_shader_parameter("recoil_uv").is_equal_approx(g.fx.position/Vector2(960,540)))
+			g.shake_enabled = false
+			g.update_recoil()
+			assert(g.fx.position==Vector2.ZERO)
+			g.shake_enabled = true
+			g.update_recoil()
+		if frame==12: assert(g.fx.kick()==0. and g.fx.flash<=0. and g.fx.position==Vector2.ZERO)
 		if frame in [15,23]: assert(not g.fx.impacts.is_empty() and g.hit_stop==0.)
 		if frame<31: assert(g.fx.word.is_empty())
 		if frame==31: assert(g.fx.word=="KRAK!")

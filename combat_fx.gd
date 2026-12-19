@@ -33,22 +33,29 @@ func _ready():
 		var player = AudioStreamPlayer.new()
 		add_child(player)
 		var wave = AudioStreamWAV.new()
-		wave.mix_rate = 22050
+		wave.mix_rate = 22050 if hit else 44100
 		wave.format = AudioStreamWAV.FORMAT_16_BITS
 		var samples = PackedByteArray()
-		var count = 6200 if hit else 4900
+		var count = 6200 if hit else 7056
 		samples.resize(count*2)
 		var phase = 0.
+		var previous = 0.
 		for j in count:
 			var t = float(j)/count
-			var hz = 60+210*exp(-9*t) if hit else 78+340*exp(-24*t)
+			var hz = 60+210*exp(-9*t) if hit else 92+520*exp(-21*t)
 			phase += TAU*hz/wave.mix_rate
 			var crack = noise.randf_range(-1.,1.)
 			var v = sin(phase)*.53+crack*.45
 			if not hit:
-				# Sharp attack, descending low punch and a short mechanical return.
-				var bolt = exp(-absf(t-.39)*65.)
-				v = tanh(1.4*sin(phase)+.4*sin(phase*2.1)+crack*(2.7*exp(-15*t)+bolt))
+				# A short, bright snap over a falling thump, then the action clicks shut.
+				var seconds = float(j)/wave.mix_rate
+				var snap = (crack-.68*previous)*exp(-seconds*155.)
+				previous = crack
+				var body = sin(phase)+.28*sin(phase*2.1)
+				var bolt = exp(-absf(seconds-.052)*440.)
+				var metal = sin(TAU*2380.*seconds)+.6*sin(TAU*3710.*seconds)
+				v = tanh(2.9*snap+.88*body+.57*crack*exp(-seconds*43.)+
+					(.34*metal+.66*crack)*bolt+.43*metal*exp(-seconds*220.))
 			samples.encode_s16(j*2,int(27000*v*pow(1-t,4 if hit else 2)))
 		wave.data = samples
 		player.stream = wave
@@ -58,6 +65,12 @@ func _ready():
 
 func kick():
 	return force*pow(maxf(0.,1.-shot_time/.135),2)
+
+# Visual impulse only. One small rebound, with no accumulated drift on automatic fire.
+func view_kick():
+	if shot_time>=.12: return Vector2.ZERO
+	var t = shot_time/.12
+	return -facing*1.65*force*cos(t*TAU)*pow(1.-t,2)
 
 func fire(gun,accent):
 	comic = accent

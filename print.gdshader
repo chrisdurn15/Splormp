@@ -1,13 +1,14 @@
 shader_type canvas_item;
 uniform sampler2D picture : hint_screen_texture, filter_nearest, repeat_disable;
 uniform int look_id;
+uniform vec2 recoil_uv = vec2(0.);
 vec3 sample_at(vec2 uv){return textureLod(picture,uv,0.).rgb;}
 float gray(vec3 rgb){return dot(rgb,vec3(.25,.65,.10));}
 float grain(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711,.005837))));}
 void fragment(){
 	float size=(look_id==0 || look_id==5)?2.:(look_id==6?3.:1.);
 	vec2 grid=SCREEN_PIXEL_SIZE*size;
-	vec2 cell=floor(SCREEN_UV/grid);
+	vec2 cell=floor((SCREEN_UV-recoil_uv)/grid);
 	vec2 uv=(cell+.5)*grid;
 	if(look_id==3) uv+=grid*(grain(cell)-.5)*1.6;
 	vec3 c=sample_at(uv);

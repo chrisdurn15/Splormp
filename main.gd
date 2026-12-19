@@ -45,6 +45,7 @@ var fittings = [0,0]
 var ground_style = 3
 var render_style = 2
 var impacts_enabled = true
+var shake_enabled = true
 var hit_stop = 0.
 var ore_style = 1
 var minerals = preload("res://minerals.gd").new()
@@ -210,6 +211,9 @@ func _unhandled_key_input(e):
 		if fx.visible:
 			if k==KEY_F: loot.take()
 			if k==KEY_Q: loot.switch_weapon()
+		if k==KEY_K:
+			shake_enabled = not shake_enabled
+			update_recoil()
 		if k==KEY_I:
 			impacts_enabled = not impacts_enabled
 			if not impacts_enabled:
@@ -278,7 +282,9 @@ func _process(delta):
 			var held = minf(delta,hit_stop)
 			hit_stop -= held
 			delta -= held
-			if delta<=0: return
+			if delta<=0:
+				update_recoil()
+				return
 		surface(delta)
 		return
 	if mode != "map": return
@@ -530,6 +536,7 @@ func launch():
 	if home.position.distance_to(globe.basis.inverse()*Vector3.UP*radius)>2.75 or mined == 0: return
 	if zoom>20 or cam.size>VIEW+.1: return
 	mode = "ascent"
+	update_recoil()
 	ascent = 0
 	pilot.hide()
 	home.get_child(0).hide()
@@ -576,6 +583,16 @@ func finish_launch():
 	message = "Light frame fitted   /   " if dry == 9 else ""
 	message += "Survey complete • Keep flying" if visited.size()==2 else "Refueled • Chart an intercept with "+NAMES[1-site]
 
+# Shift the rendered world and combat effects together. Aim projection and HUD stay fixed.
+func update_recoil():
+	var offset = Vector2.ZERO
+	if shake_enabled and hybrid and mode=="ground" and fx.visible:
+		offset = fx.view_kick()
+	if offset==fx.position: return
+	fx.position = offset
+	hud.get_child(3).position = offset
+	art_pass.screen.material.set_shader_parameter("recoil_uv",offset/Vector2(960,540))
+
 func surface(dt,cursor = get_viewport().get_mouse_position()):
 	art_pass.queue_redraw()
 	cam.size = lerpf(cam.size,zoom,minf(1,dt*9))
@@ -585,6 +602,7 @@ func surface(dt,cursor = get_viewport().get_mouse_position()):
 	fx.visible = zoom<=20 and cam.size<=VIEW+.1
 	loot_bar.visible = fx.visible
 	if zoom>20 or cam.size>VIEW+.1:
+		update_recoil()
 		hud.get_child(3).visible = false
 		hud.get_child(1).text = "Globe paused    /    Z to return"
 		return
@@ -706,6 +724,7 @@ func surface(dt,cursor = get_viewport().get_mouse_position()):
 				fx.impact(contact,lethal,target.role==4)
 				if lethal: hit_stop = .042
 			destroy(target,gun)
+	update_recoil()
 	loot_bar.text = loot.status()
 	if loot.prompt()!="": info = loot.prompt()
 	hud.get_child(0).text = "%s     /     SUIT %d     •     ICE %d     •     CONTACTS %d     •     KILLS %d     •     SHIP %.1f m" % [NAMES[site],hp,mined,swarm.size(),fx.kills,top.angle_to(home.position.normalized())*radius]
