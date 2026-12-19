@@ -38,6 +38,11 @@ var globe: Node3D
 const Actor = preload("res://actor.gd")
 var pilot: Node3D
 var home: Node3D
+var mounts
+var fittings = [0,0]
+var ground_style = 1
+var ore_style = 1
+var minerals = preload("res://minerals.gd").new()
 var ores = []
 var swarm = []
 var hp = 100.
@@ -195,6 +200,18 @@ func _unhandled_key_input(e):
 			mode = "map"
 		return
 	if mode == "ground":
+		if k in [KEY_T,KEY_Y]:
+			if k==KEY_T: ground_style = (ground_style+1)%3
+			if k==KEY_Y:
+				ore_style = (ore_style+1)%3
+				refresh_ore(globe.basis.inverse()*Vector3.UP)
+			hybrid = true
+			art_pass.apply(true)
+		if k in [KEY_BRACKETLEFT,KEY_BRACKETRIGHT]:
+			var slot = 0 if k==KEY_BRACKETLEFT else 1
+			fittings[slot] = (fittings[slot]+1)%3
+			mounts.fit(slot*2-1,fittings[slot])
+			art_pass.style(mounts)
 		if k == KEY_H:
 			hybrid = not hybrid
 			art_pass.apply(hybrid)
@@ -409,14 +426,16 @@ func land(i):
 		globe.add_child(cluster)
 		cluster.visible = false
 		scenery.append(cluster)
-	place(home,Vector3(-1.6,radius,0).normalized())
-	Actor.shadow(home,.92/home.scale.x)
+	home.scale *= 1.75
+	place(home,Vector3(-2.36,radius,0).normalized())
+	Actor.shadow(home,1.58/home.scale.x)
+	attach_modules(-.96)
 	pilot = Actor.new().setup(world,"pilot")
 	pilot.position.y = .1
 	deposits = [Vector3(2.2,radius,0).normalized(),Vector3(-4,radius,-3).normalized()]
 	for j in int(4*PI*radius*radius/34):
 		var n = Vector3(terrain.rng.randfn(0,1),terrain.rng.randfn(0,1),terrain.rng.randfn(0,1)).normalized()
-		if n.distance_to(Vector3.UP)*radius > 4: deposits.append(n)
+		if n.distance_to(Vector3.UP)*radius > 4 and (n*radius).distance_to(home.position)>2.85: deposits.append(n)
 	scatter_points = deposits.duplicate()
 	refresh_ore(Vector3.UP)
 	caption(22,16,"",17,CYAN)
@@ -446,7 +465,7 @@ func refresh_ore(top):
 		if n.distance_squared_to(top)*radius*radius>24*24: continue
 		var offset = Vector3(sin(index*13.41),cos(index*3.9),cos(index*5.23))
 		var spot = (n*radius+offset*2.7).normalized()
-		if spot.distance_to(Vector3.UP)*radius<3.5: continue
+		if spot.distance_to(Vector3.UP)*radius<3.5 or (spot*radius).distance_to(home.position)<2.8: continue
 		var prop = MultiMeshInstance3D.new()
 		prop.multimesh = scenery[index%8].multimesh
 		globe.add_child(prop)
@@ -458,14 +477,20 @@ func refresh_ore(top):
 	for n in deposits:
 		if n.distance_squared_to(top)*radius*radius > 18*18: continue
 		if depleted[site].has(n): continue
-		var ore = Actor.new().setup(globe,"ore",terrain.resource(n))
+		var ore
+		if ore_style==0:
+			ore = Actor.new().setup(globe,"ore",terrain.resource(n))
+		else:
+			ore = minerals.deposit(terrain.resource(n),ore_style,n)
+			globe.add_child(ore)
 		place(ore,n)
+		if ore_style: ore.rotate_object_local(Vector3.UP,(hash(n)%350)*.01)
 		ore.set_meta("normal",n)
 		ores.append(ore)
 	if is_instance_valid(art_pass) and hybrid: art_pass.style(globe)
 
 func launch():
-	if home.position.distance_to(globe.basis.inverse()*Vector3.UP*radius)>2 or mined == 0: return
+	if home.position.distance_to(globe.basis.inverse()*Vector3.UP*radius)>2.75 or mined == 0: return
 	if zoom>20 or cam.size>VIEW+.1: return
 	mode = "ascent"
 	ascent = 0
@@ -544,7 +569,7 @@ func surface(dt,cursor = get_viewport().get_mouse_position()):
 	region_label.text = "%s    /    %+.1f m      •      TITANIUM %d      •      FLUX %d" % [terrain.REGIONS[site][zone],height-radius,stock[1],stock[2]]
 	var info = "Mine cyan ice for launch • gold titanium lightens the ship • violet flux boosts fire rate"
 	if mined: info = "Return to ship • gold titanium unlocks a lighter frame"
-	if home.position.distance_to(top*radius)<2 and mined: info = "L   Extract     /     Signal log   •   Your clearance expired 812 years ago."
+	if home.position.distance_to(top*radius)<2.75 and mined: info = "L   Extract     /     Signal log   •   Your clearance expired 812 years ago."
 	if relay.position.distance_to(top*radius)<2.2:
 		info = "Relay 07   /   Incoming transmission from your ship, dated tomorrow." if site==0 else "Gate 03   /   Transit suspended. Please return yesterday."
 	var drilling = false
@@ -691,6 +716,7 @@ func show_orbit(body):
 	var tint = COLORS[body] if body>=0 else CYAN
 	make_hull(world,2 if body==1 else 0)
 	home.scale *= 1.95
+	attach_modules(-.46)
 	home.rotation = Vector3(-.15,.95,-.18)
 	home.position.y = .75
 	orbit_body = MeshInstance3D.new()
@@ -720,3 +746,10 @@ func clear_fraction(start,end):
 		if point.length()<terrain.distance_at(point.normalized())-.015:
 			return f
 	return 1.
+
+func attach_modules(yaw):
+	mounts = preload("res://hardpoints.gd").new()
+	home.add_child(mounts)
+	mounts.rotation.y = yaw
+	mounts.scale = Vector3.ONE/home.scale.x
+	for slot in 2: mounts.fit(slot*2-1,fittings[slot])

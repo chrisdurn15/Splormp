@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded;
 uniform bool ice;
+uniform int treatment;
 varying vec3 p;
 void vertex(){p=VERTEX;}
 float hash(vec3 v){
@@ -34,5 +35,24 @@ void fragment(){
 	if(split<.009) c=ice?vec3(.46,.82,.83):vec3(1.,.51,.18);
 	if(hash(q)>.986) c*=.71;
 	if(h>1. && fract(h*1.55)<.14) c*=.81;
+	if(treatment>0){
+		// Broad deposits and wind-scoured bands leave quiet areas around actors.
+		vec3 bed=ice?vec3(.15,.265,.39):vec3(.29,.16,.25);
+		vec3 dust=ice?vec3(.65,.79,.82):vec3(.89,.49,.32);
+		float mass=noise3(q*.115+5.);
+		float slope=dot(NORMAL,normalize(vec3(-.55,.65,.52)));
+		float value=mass*.52+slope*.29+.15*b+h*.074;
+		if(treatment==2){
+			float stripes=sin(q.x*1.7+q.z*3.5+mass*12.+a*6.);
+			value+=.095*stripes+.075*a;
+			bed=ice?vec3(.185,.19,.34):vec3(.20,.13,.24);
+			dust=ice?vec3(.63,.76,.94):vec3(.99,.64,.32);
+		}
+		float level=clamp(floor(value*8.)/7.,0.,1.);
+		c=mix(bed,dust,level);
+		if(h<-.78) c=mix(c,ice?vec3(.1,.57,.61):vec3(.38,.16,.15),.52);
+		if(hash(q*2.)>.993) c*=.8;
+		if(h>1.2 && slope<.45) c*=.73;
+	}
 	ALBEDO=c;
 }

@@ -8,7 +8,7 @@ Open project.godot in Godot 4.7.2, wait for import and press F5. Keyboard and mo
 ## First flight
 
 1. Press G to compare the three hulls. Select 1–3 for a cosmetic change. Press L while paused at Rime.
-2. Walk right with D for about half a second. Hold E beside the ore for one second. Walk back left and press L within 2 m of the ship. Mining titanium reduces dry mass at launch. Z toggles globe view.
+2. Walk right with D for about half a second. Hold E beside the ore for one second. Walk back left and press L within 2.75 m of the ship. Mining titanium reduces dry mass at launch. Z toggles globe view.
 3. Stay longer to fight. Aim with the mouse and hold left click. The ship has a short range defensive turret. Mining accelerates spawning. The cap is 32.
 4. After launch press M to return to navigation, then hold Up to add about 1.8 km/s. Tune with Shift and arrow keys until the gold marker predicts Cinder. Enter commits. T cycles warp speeds. Arrival pauses automatically. Press L for capture and repeat the expedition. R rolls a fresh system.
 5. S toggles a simplified outward sail force. X clears a plan. Space pauses or resumes. Avoid crossing the star or leaving the chart limit.
@@ -71,7 +71,7 @@ The smoke test checks offscreen spawning before placing four targets in a repeat
 
 Hold left click to face your shots while moving independently with WASD. Look northeast of touchdown for a broken receiver on Rime or a gate on Cinder. Approach to read its transmission. The scenery is decorative and offers no ballistic cover.
 
-After mining, return within 2 m of the ship and press L. Space skips liftoff. The ship view pauses simulation and shows the selected hull with a stylized planet when inside an encounter zone. Use the arrow keys to turn it and M to return to navigation. O opens the view from the map. No fuel is used by the inspection camera.
+After mining, return within 2.75 m of the ship and press L. Space skips liftoff. The ship view pauses simulation and shows the selected hull with a stylized planet when inside an encounter zone. Use the arrow keys to turn it and M to return to navigation. O opens the view from the map. No fuel is used by the inspection camera.
 
 ![Ascent](docs/ascent.png)
 ![Ship view](docs/orbit.png)
@@ -103,3 +103,16 @@ Land with L. H swaps the hybrid and classic rendering in place. Scroll for a clo
 The hybrid uses an angled orthographic camera, the original low-poly Kenney hull with procedural safety stripes, and the articulated block characters. The terrain uses a limited palette. A screen shader samples the 3D view on a 480 by 270 grid and adds ink edges and dithering. The HUD and combat feedback remain at full viewport resolution. The map, hangar, ship view and V studies keep their previous styles.
 
 [Classic Rime comparison](docs/classic-rime.png) • [Classic Cinder comparison](docs/classic-cinder.png)
+
+## Surface comparison and ship mounts
+
+The landed hull is now 175% of its previous size. Press T on foot to cycle ground treatments and Y to cycle mineral models independently. Both return you to hybrid rendering. H still switches rendering modes. Locations, mining rewards and enemies are unchanged when you switch.
+
+| Combination | Rime | Cinder |
+|---|---|---|
+| Original fractures and pillars | [View](docs/surfaces/look00.png) | [View](docs/surfaces/look10.png) |
+| Drifts and outcrops (default) | [View](docs/surfaces/look01.png) | [View](docs/surfaces/look11.png) |
+| Strata and veins | [View](docs/surfaces/look02.png) | [View](docs/surfaces/look12.png) |
+| Both mounts occupied | [View](docs/surfaces/pods0.png) | [View](docs/surfaces/pods1.png) |
+
+On the surface, [ and ] cycle the left and right attachment independently between empty, cargo pod and twin cannon. These are visual fittings retained through launch and the ship view. They do not affect combat, mass or storage. The base hull is one piece. The comparison renders use the same landing coordinates and seed 721. Run godot --headless -s check_styles.gd for the comparison and fitting checks.

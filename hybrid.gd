@@ -45,6 +45,7 @@ func style(node):
 	for child in node.get_children(): style(child)
 
 func apply(enabled):
+	landscape.set_shader_parameter("treatment",game.ground_style)
 	active = enabled
 	visible = enabled
 	screen.visible = enabled
@@ -78,6 +79,9 @@ func _draw():
 	for i in 10:
 		draw_rect(Rect2(66+i*16,55,13,10),MINT if game.hp>i*10 else Color("373c54"))
 	txt(232,65,str(ceili(game.hp)),13)
+	panel(298,14,344,48)
+	txt(311,34,"T   "+["FRACTURES","DRIFTS","STRATA"][game.ground_style]+"     /     Y   "+["PILLARS","OUTCROPS","VEINS"][game.ore_style],13,MINT)
+	txt(311,51,"[   ]    CHANGE PORT  /  STARBOARD PODS",11)
 	panel(660,14,284,67)
 	for i in 3:
 		var x = 673+i*90
