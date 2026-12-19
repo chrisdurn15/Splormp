@@ -40,7 +40,7 @@ func run():
 	assert(game.nearby(game.p,game.time)==1)
 	for i in 2:
 		game.land(i)
-		var muzzle = game.pilot.position+Vector3.UP*.43
+		var muzzle = game.pilot.position+Vector3.UP*.8
 		for j in 32:
 			var hit = game.ground_hit(muzzle,Vector2.from_angle(TAU*j/32))
 			var normal = hit-game.globe.position
@@ -48,7 +48,7 @@ func run():
 			assert(normal.dot(muzzle-hit)>0)
 			var ray = game.cam.unproject_position(hit)-game.cam.unproject_position(muzzle)
 			assert(ray.normalized().dot(Vector2.from_angle(TAU*j/32))>.9999)
-			assert(normal.angle_to(Vector3.UP)*game.radius<=7.001)
+			assert(normal.angle_to(Vector3.UP)*game.radius<=10.501)
 		hold(KEY_Z,true)
 		hold(KEY_Z,false)
 		for j in 80: game.surface(.016)
@@ -74,6 +74,11 @@ func run():
 			game.spawn = 0
 			game.surface(.016)
 		assert(game.swarm.size()==4)
+		for j in 4:
+			var mob = game.swarm[j]
+			assert(not game.get_viewport_rect().grow(40).has_point(game.cam.unproject_position(mob.global_position)))
+			var a = j*1.57+.55
+			game.place(mob,Vector3(cos(a)*5,game.radius,sin(a)*5).normalized())
 		hold(KEY_S,true)
 		game.surface(.045)
 		hold(KEY_S,false)
@@ -81,8 +86,28 @@ func run():
 		for j in 4: await process_frame
 		if DisplayServer.get_name() != "headless":
 			root.get_texture().get_image().save_png("user://combat%d.png"%i)
+		var victim = game.swarm[0]
+		var target = game.cam.unproject_position(victim.global_position+Vector3.UP*.36)
+		var click = InputEventMouseButton.new()
+		click.position = target
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = true
+		Input.parse_input_event(click)
+		Input.flush_buffered_events()
+		game.surface(.016,target)
+		click = click.duplicate()
+		click.pressed = false
+		Input.parse_input_event(click)
+		Input.flush_buffered_events()
+		assert(game.fx.flash>0 and game.fx.kills==1 and game.swarm.size()==3)
+		game.fx._process(.045)
+		game.fx.set_process(false)
+		for j in 3: await process_frame
+		if DisplayServer.get_name() != "headless":
+			root.get_texture().get_image().save_png("user://shot%d.png"%i)
 		game.set_process(true)
 	print("PASS facing, stride, idle and swarm")
+	await create_timer(.45).timeout
 	quit()
 
 func hold(k,down):

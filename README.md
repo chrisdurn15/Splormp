@@ -50,7 +50,7 @@ All use the same terrain seed and Kenney spaceCraft1. Red Basin uses the origina
 
 ## Surface scale
 
-Rime has a 72 m gameplay radius and Cinder has a 108 m radius. Walking at 3.6 m/s takes about 2 min 6 s and 3 min 9 s respectively for a full great circle. Z pauses the surface while showing the globe. The rifle uses instant hits with a 7 m surface range and a tracer ending at a target or the ground. Deposits are streamed locally and only persist during the current landing.
+Rime has a 72 m gameplay radius and Cinder has a 108 m radius. Walking at 3.6 m/s takes about 2 min 6 s and 3 min 9 s respectively for a full great circle. Z pauses the surface while showing the globe. The rifle uses instant hits with a 10.5 m surface range and a tracer ending at a target or the ground. Deposits are streamed locally and only persist during the current landing.
 
 ## Playable voxel surfaces
 
@@ -60,3 +60,9 @@ The flight map and hangar use the original controls. Press L at Rime to try the 
 ![Cinder skitters](docs/cinder.png)
 
 The landed hull uses the selected CC0 Kenney ship converted to blocks. The articulated pilot, hovering seekers, six-legged skitters and ore clusters use colored Godot primitives in actor.gd. The regolith shader shades the existing spherical surface. Both enemies still share pursuit and damage rules.
+
+### Combat pass
+
+The surface camera spans 16 m vertically. Seekers and skitters approach from randomized offscreen points 12–21 m away with varied speeds. The rifle has a flash, recoil and a synthesized report. Both turret and rifle kills trigger debris, a shock ring and a second sound. The counter includes both. Ice seams and glowing fissures are cosmetic.
+
+The smoke test checks offscreen spawning before placing four targets in a repeatable arrangement for screenshots. It supplies an aim point and simulates a mouse press on each planet.

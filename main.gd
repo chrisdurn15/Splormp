@@ -39,11 +39,14 @@ var cooldown = 0.
 var drill = 0.
 var mined = 0
 const WALK_SPEED = 3.6
-const RANGE_M = 7.0
+const RANGE_M = 10.5
+const VIEW = 16.0
+var fx
+var approach = 0.
 var radius = 72.0
 var deposits = []
 var last_scan = Vector3.ZERO
-var zoom = 11.
+var zoom = VIEW
 var memory = false
 var turret = 0.
 var accumulator = 0.
@@ -150,7 +153,7 @@ func _unhandled_key_input(e):
 			mode = "map"
 		return
 	if mode == "ground":
-		if k == KEY_Z: zoom = radius*4.2 if zoom < 20 else 11
+		if k == KEY_Z: zoom = radius*4.2 if zoom < 20 else VIEW
 		if k == KEY_L: launch()
 		return
 	match k:
@@ -317,11 +320,11 @@ func land(i):
 	turret = 0
 	cooldown = 0
 	warp = 0
-	zoom = 11
+	zoom = VIEW
 	cam.size = zoom
 	hp = 100
 	age = 0
-	spawn = 3
+	spawn = .5
 	mined = 0
 	drill = 0
 	swarm.clear()
@@ -338,8 +341,9 @@ func land(i):
 	ball.mesh.radius = radius
 	var mat = ShaderMaterial.new()
 	mat.shader = preload("res://regolith.gdshader")
-	mat.set_shader_parameter("base",Color("234168") if i==0 else Color("301d46"))
-	mat.set_shader_parameter("ridge",Color("61849e") if i==0 else Color("93526e"))
+	mat.set_shader_parameter("ice",i==0)
+	mat.set_shader_parameter("base",Color("122741") if i==0 else Color("1b122e"))
+	mat.set_shader_parameter("ridge",Color("648eaa") if i==0 else Color("ad587a"))
 	ball.material_override = mat
 	var kit = preload("res://styles.gd").new()
 	for hex in kit.PALETTES[i*2]: kit.colors.append(Color(hex))
@@ -365,6 +369,9 @@ func land(i):
 	line.width = 2
 	line.default_color = GOLD
 	hud.add_child(line)
+	fx = preload("res://combat_fx.gd").new()
+	hud.add_child(fx)
+	approach = randf()*TAU
 
 # Only instantiate rocks inside the local camera neighborhood.
 func refresh_ore(top):
@@ -391,11 +398,12 @@ func launch():
 	message = "Light frame fitted   /   " if dry == 9 else ""
 	message += "Survey complete • Keep flying" if visited.size()==2 else "Refueled • Chart an intercept with "+NAMES[1-site]
 
-func surface(dt):
+func surface(dt,cursor = get_viewport().get_mouse_position()):
 	cam.size = lerpf(cam.size,zoom,minf(1,dt*9))
-	globe.position.y = -radius*(1-inverse_lerp(11.,radius*4.2,cam.size))
+	globe.position.y = -radius*(1-inverse_lerp(VIEW,radius*4.2,cam.size))
 	pilot.position.y = globe.position.y+radius+.06
-	if zoom>20 or cam.size>11.1:
+	fx.visible = zoom<=20 and cam.size<=VIEW+.1
+	if zoom>20 or cam.size>VIEW+.1:
 		hud.get_child(3).visible = false
 		hud.get_child(1).text = "Globe paused    /    Z to return"
 		return
@@ -430,22 +438,24 @@ func surface(dt):
 	if not drilling: drill = 0
 	spawn -= dt*(3 if drilling else 1)
 	if spawn <= 0 and swarm.size()<32:
-		spawn = maxf(.42,3-age*.07)
+		spawn = maxf(.42,2.3-age*.05)*randf_range(.65,1.35)
 		var mob = Actor.new().setup(globe,"skitter" if site else "seeker")
-		place(mob,globe.basis.inverse()*Vector3(sin(age)*6,radius,cos(age)*6).normalized())
+		place(mob,spawn_normal())
+		mob.set_meta("pace",randf_range(1.45,2.15))
 		swarm.append(mob)
-	var muzzle = pilot.position+Vector3.UP*.43
+	var muzzle = pilot.position+Vector3.UP*.8
 	var start = cam.unproject_position(muzzle)
-	var aim = (get_viewport().get_mouse_position()-start).normalized()
+	var aim = (cursor-start).normalized()
 	cooldown -= dt
 	var line = hud.get_child(3)
 	line.visible = cooldown>.105
+	line.modulate.a = clampf((cooldown-.105)/.075,0,1)
+	pilot.torso.rotation.x = -maxf(0,cooldown-.08)*1.35
 	turret -= dt
 	if turret <= 0 and swarm.size() > 0:
 		var enemy = swarm[0]
 		if enemy.position.distance_to(home.position) < 4:
-			swarm.erase(enemy)
-			enemy.queue_free()
+			destroy(enemy)
 			turret = 2.5
 	var target = null
 	var impact = ground_hit(muzzle,aim)
@@ -454,7 +464,7 @@ func surface(dt):
 	aim = projected.normalized()
 	for mob in swarm:
 		var n = mob.position.normalized()
-		place(mob,n.slerp(top,minf(1,dt*1.2/maxf(.001,n.angle_to(top)*radius))))
+		place(mob,n.slerp(top,minf(1,dt*mob.get_meta("pace")/maxf(.001,n.angle_to(top)*radius))))
 		var up = mob.position.normalized()
 		var front = top.slide(up).normalized()
 		if front.length_squared()>.9:
@@ -462,16 +472,18 @@ func surface(dt):
 		mob.animate(dt)
 		if n.distance_to(top)*radius<.63: hp -= dt*14
 		var offset = cam.unproject_position(mob.global_position+Vector3.UP*.36)-start
-		if n.angle_to(top)*radius<=RANGE_M and offset.length()<best and (offset.dot(aim)>0 and absf(offset.cross(aim))<24 or offset.length()<22):
+		if n.angle_to(top)*radius<=RANGE_M and offset.length()<best and (offset.dot(aim)>0 and absf(offset.cross(aim))<17 or offset.length()<18):
 			target = mob
 			best = offset.length()
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and cooldown<=0:
 		cooldown = .18
-		line.points = PackedVector2Array([start,start+aim*best])
+		line.visible = true
+		line.modulate.a = 1
+		fx.fire(start,aim)
+		line.points = PackedVector2Array([start+aim*minf(18,best),start+aim*best])
 		if target:
-			swarm.erase(target)
-			target.queue_free()
-	hud.get_child(0).text = "%s     /     SUIT %d     •     ICE %d     •     CONTACTS %d     •     SHIP %.1f m" % [NAMES[site],hp,mined,swarm.size(),top.angle_to(home.position.normalized())*radius]
+			destroy(target)
+	hud.get_child(0).text = "%s     /     SUIT %d     •     ICE %d     •     CONTACTS %d     •     KILLS %d     •     SHIP %.1f m" % [NAMES[site],hp,mined,swarm.size(),fx.kills,top.angle_to(home.position.normalized())*radius]
 	hud.get_child(1).text = info
 	if hp<=0: new_run()
 
@@ -488,3 +500,22 @@ func ground_hit(muzzle,aim):
 	var length = along+sqrt(maxf(0,pow(radius*sin(arc),2)-offset.length_squared()+along*along))
 	var point = direction*length-offset
 	return center+Vector3(point.x,0,point.y)
+
+func destroy(mob):
+	var pixel = cam.unproject_position(mob.global_position+Vector3.UP*.36)
+	fx.explode(pixel,Color("ff5380") if site else CYAN)
+	swarm.erase(mob)
+	mob.queue_free()
+
+func spawn_normal():
+	# Occasional clusters, otherwise a fresh direction. Reject projected
+	# points inside the camera plus a margin for the creature's silhouette.
+	for attempt in 16:
+		if randf()<.68: approach = randf()*TAU
+		var a = approach+randf_range(-.4,.4)
+		var arc = randf_range(12.,21.)/radius
+		var dir = Vector3(cos(a)*sin(arc),cos(arc),sin(a)*sin(arc))
+		var screen = cam.unproject_position(globe.position+dir*radius)
+		if not get_viewport_rect().grow(65).has_point(screen):
+			return globe.basis.inverse()*dir
+	return globe.basis.inverse()*Vector3(19,radius,0).normalized()
