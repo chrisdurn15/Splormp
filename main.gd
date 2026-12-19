@@ -77,6 +77,7 @@ var turret = 0.
 var accumulator = 0.
 
 func _ready():
+	add_child(preload("res://display_controls.gd").new())
 	RenderingServer.set_default_clear_color(Color("080f20"))
 	add_child(world)
 	add_child(cam)

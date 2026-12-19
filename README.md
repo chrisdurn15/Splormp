@@ -2,6 +2,18 @@
 
 Open project.godot in Godot 4.7.2, wait for import and press F5. Keyboard and mouse prototype. The name is provisional.
 
+## Resolution testing
+
+Run the game in a separate window. If Godot embeds it in the editor, turn off Embed Game in the Game panel and restart with F5.
+
+- F10 switches to 2560 × 1440 on a display with room for the window, or fullscreen on a 2560 × 1440 desktop. Press F10 again to return.
+- F11 toggles native fullscreen. F3 toggles the resolution and FPS display.
+- The initial desktop window is 1280 × 720. The 960 × 540 project dimensions are logical layout coordinates. Canvas Items mode renders the world and interface at window resolution with 16:9 framing. Pixel-art filters still deliberately group pixels.
+
+[Full-size 1440p surface screenshot](docs/surface-1440.png)
+
+For the automated display check, use a dedicated graphical test session with a pointer and space for a QHD window. Running Godot with `--script check_display.gd` moves the test pointer, fires at an enemy and checks window restoration.
+
 ![Hangar](docs/hangar.png)
 ![Comic rifle impact](docs/comic.gif)
 
