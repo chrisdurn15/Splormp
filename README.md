@@ -47,3 +47,7 @@ Press V from navigation to pause and inspect a small 3D diorama. Use 1–3 to sw
 ![Night Shift](docs/style2.png)
 
 All use the same terrain seed and Kenney spaceCraft1. Red Basin uses the original astronaut and recolored hull. Frostline and Night Shift sample the hull into blocks and use a simple block suit. Terrain, suit and deposits use Godot primitives. No additional downloads. To regenerate the captures run godot styles.tscn -- --styles.
+
+## Surface scale
+
+Rime has a 72 m gameplay radius and Cinder has a 108 m radius. Walking at 3.6 m/s takes about 2 min 6 s and 3 min 9 s respectively for a full great circle. Z pauses the surface while showing the globe. The rifle uses instant hits with a 7 m surface range and a tracer ending at a target or the ground. Deposits are streamed locally and only persist during the current landing.

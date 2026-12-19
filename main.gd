@@ -37,6 +37,11 @@ var spawn = 0.
 var cooldown = 0.
 var drill = 0.
 var mined = 0
+const WALK_SPEED = 3.6
+const RANGE_M = 7.0
+var radius = 72.0
+var deposits = []
+var last_scan = Vector3.ZERO
 var zoom = 11.
 var memory = false
 var turret = 0.
@@ -141,7 +146,7 @@ func _unhandled_key_input(e):
 			mode = "map"
 		return
 	if mode == "ground":
-		if k == KEY_Z: zoom = 40 if zoom < 20 else 11
+		if k == KEY_Z: zoom = radius*4.2 if zoom < 20 else 11
 		if k == KEY_L: launch()
 		return
 	match k:
@@ -292,7 +297,7 @@ func gallery():
 	caption(44,493,"G    RETURN TO NAVIGATION                                         CC0    /    KENNEY.NL",14,CYAN)
 
 func place(m,n):
-	m.position = n*10
+	m.position = n*radius
 	var side = Vector3.FORWARD.cross(n).normalized()
 	if side.is_zero_approx(): side = Vector3.RIGHT
 	var scale3 = m.scale
@@ -303,6 +308,10 @@ func land(i):
 	clear()
 	mode = "ground"
 	site = i
+	radius = [72.,108.][i]
+	cam.position = Vector3(0,16,14).normalized()*250
+	turret = 0
+	cooldown = 0
 	warp = 0
 	zoom = 11
 	cam.size = zoom
@@ -315,25 +324,25 @@ func land(i):
 	ores.clear()
 	globe = Node3D.new()
 	world.add_child(globe)
-	globe.position.y = -10
+	globe.position.y = -radius
 	var ball = MeshInstance3D.new()
 	globe.add_child(ball)
 	ball.mesh = SphereMesh.new()
-	ball.scale = Vector3.ONE*20
+	ball.mesh.radial_segments = 192
+	ball.mesh.rings = 96
+	ball.scale = Vector3.ONE*radius*2
 	var mat = StandardMaterial3D.new()
 	mat.albedo_color = Color("265369") if i == 0 else Color("833d31")
 	ball.material_override = mat
 	home = model(globe,SHIPS[ship],2)
-	place(home,Vector3(-.16,1,0).normalized())
+	place(home,Vector3(-1.6,radius,0).normalized())
 	pilot = model(world,"astronaut",.9)
 	pilot.position.y = .1
-	for j in 95:
+	deposits = [Vector3(2.2,radius,0).normalized(),Vector3(-4,radius,-3).normalized()]
+	for j in int(4*PI*radius*radius/34):
 		var n = Vector3(randfn(0,1),randfn(0,1),randfn(0,1)).normalized()
-		if j == 0: n = Vector3(.22,1,0).normalized()
-		elif n.y > .96: continue
-		var ore = model(globe,"rocksOre",1)
-		place(ore,n)
-		ores.append(ore)
+		if n.distance_to(Vector3.UP)*radius > 4: deposits.append(n)
+	refresh_ore(Vector3.UP)
 	caption(22,16,"",17,CYAN)
 	caption(22,472,"",16,GOLD)
 	caption(22,505,"WASD   Walk     Mouse + hold left   Fire     E   Drill     Z   Globe     L   Launch at ship     R   Reset",14)
@@ -342,8 +351,20 @@ func land(i):
 	line.default_color = GOLD
 	hud.add_child(line)
 
+# Only instantiate rocks inside the local camera neighborhood.
+func refresh_ore(top):
+	last_scan = top
+	for ore in ores: ore.queue_free()
+	ores.clear()
+	for n in deposits:
+		if n.distance_squared_to(top)*radius*radius > 18*18: continue
+		var ore = model(globe,"rocksOre",1)
+		place(ore,n)
+		ore.set_meta("normal",n)
+		ores.append(ore)
+
 func launch():
-	if home.position.distance_to(globe.basis.inverse()*Vector3.UP*10)>2 or mined == 0: return
+	if home.position.distance_to(globe.basis.inverse()*Vector3.UP*radius)>2 or mined == 0: return
 	visited[site] = true
 	fuel = minf(24,fuel+mined*5)-1
 	dry = 9 if mined >= 2 else dry
@@ -356,22 +377,28 @@ func launch():
 	message += "Survey complete • Keep flying" if visited.size()==2 else "Refueled • Chart an intercept with "+NAMES[1-site]
 
 func surface(dt):
+	cam.size = lerpf(cam.size,zoom,minf(1,dt*9))
+	globe.position.y = -radius*(1-inverse_lerp(11.,radius*4.2,cam.size))
+	pilot.position.y = globe.position.y+radius+.06
+	if zoom>20 or cam.size>11.1:
+		hud.get_child(3).visible = false
+		hud.get_child(1).text = "Globe paused    /    Z to return"
+		return
 	age += dt
 	time += dt/1000
-	cam.size = lerpf(cam.size,zoom,minf(1,dt*6))
-	globe.position.y = -(40-cam.size)/2.9
 	var move = Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
 	if move:
-		globe.rotate(Vector3(-move.y,0,move.x).normalized(),dt*.36)
+		globe.rotate(Vector3(-move.y,0,move.x).normalized(),dt*WALK_SPEED/radius)
+		globe.basis = globe.basis.orthonormalized()
 		pilot.rotation.y = atan2(move.x,move.y)
 	var top = globe.basis.inverse()*Vector3.UP
-	pilot.position.y = globe.position.y+10.06
+	if top.distance_to(last_scan)*radius>3: refresh_ore(top)
 	var info = "Find an ore cluster • first deposit is east of the ship"
 	if mined: info = "Return to ship • two samples unlock a lighter frame"
-	if home.position.distance_to(top*10)<2 and mined: info = "L   Extract     /     Signal log   •   Your clearance expired 812 years ago."
+	if home.position.distance_to(top*radius)<2 and mined: info = "L   Extract     /     Signal log   •   Your clearance expired 812 years ago."
 	var drilling = false
 	for ore in ores:
-		if ore.position.distance_to(top*10)<1.55:
+		if ore.position.distance_to(top*radius)<1.55:
 			info = "Hold E   /   Extract ice   %d%%" % int(100*drill)
 			if Input.is_key_pressed(KEY_E):
 				drilling = true
@@ -379,6 +406,7 @@ func surface(dt):
 				if drill >= 1:
 					mined += 1
 					memory = true
+					deposits.erase(ore.get_meta("normal"))
 					ores.erase(ore)
 					ore.queue_free()
 					drill = 0
@@ -388,9 +416,10 @@ func surface(dt):
 	if spawn <= 0 and swarm.size()<32:
 		spawn = maxf(.42,3-age*.07)
 		var mob = model(globe,"alien" if site else "robot",.8)
-		place(mob,globe.basis.inverse()*Vector3(sin(age)*.56,.8285,cos(age)*.56).normalized())
+		place(mob,globe.basis.inverse()*Vector3(sin(age)*6,radius,cos(age)*6).normalized())
 		swarm.append(mob)
-	var start = cam.unproject_position(pilot.position)
+	var muzzle = pilot.position+Vector3.UP*.43
+	var start = cam.unproject_position(muzzle)
 	var aim = (get_viewport().get_mouse_position()-start).normalized()
 	cooldown -= dt
 	var line = hud.get_child(3)
@@ -403,21 +432,38 @@ func surface(dt):
 			enemy.queue_free()
 			turret = 2.5
 	var target = null
-	var best = 9999.
+	var impact = ground_hit(muzzle,aim)
+	var projected = cam.unproject_position(impact)-start
+	var best = projected.length()
+	aim = projected.normalized()
 	for mob in swarm:
 		var n = mob.position.normalized()
-		place(mob,n.slerp(top,minf(1,dt*.12/maxf(.001,n.angle_to(top)))))
-		if n.dot(top)>.998: hp -= dt*14
-		var offset = cam.unproject_position(mob.global_position)-start
-		if n.dot(top)>.7 and offset.length()<best and (offset.dot(aim)>0 and absf(offset.cross(aim))<24 or offset.length()<22):
+		place(mob,n.slerp(top,minf(1,dt*1.2/maxf(.001,n.angle_to(top)*radius))))
+		if n.distance_to(top)*radius<.63: hp -= dt*14
+		var offset = cam.unproject_position(mob.global_position+Vector3.UP*.36)-start
+		if n.angle_to(top)*radius<=RANGE_M and offset.length()<best and (offset.dot(aim)>0 and absf(offset.cross(aim))<24 or offset.length()<22):
 			target = mob
 			best = offset.length()
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and cooldown<=0:
 		cooldown = .18
-		line.points = PackedVector2Array([start,start+aim*minf(best,380)])
+		line.points = PackedVector2Array([start,start+aim*best])
 		if target:
 			swarm.erase(target)
 			target.queue_free()
-	hud.get_child(0).text = "%s     /     SUIT %d     •     ICE %d     •     CONTACTS %d     •     SHIP %.1f m" % [NAMES[site],hp,mined,swarm.size(),top.angle_to(home.position.normalized())*10]
+	hud.get_child(0).text = "%s     /     SUIT %d     •     ICE %d     •     CONTACTS %d     •     SHIP %.1f m" % [NAMES[site],hp,mined,swarm.size(),top.angle_to(home.position.normalized())*radius]
 	hud.get_child(1).text = info
 	if hp<=0: new_run()
+
+# Aim down to the surface at the range limit. A straight shot from the
+# muzzle must reach the ground before it can cross the geometric horizon.
+func ground_hit(muzzle,aim):
+	var arc = minf(RANGE_M/radius,acos(radius/(muzzle.y-globe.position.y)))
+	var center = globe.position + Vector3.UP*radius*cos(arc)
+	# The landing circle projects to an ellipse below the muzzle.
+	var slope = -cam.basis.y.z
+	var direction = Vector2(aim.x,aim.y/slope).normalized()
+	var offset = Vector2(0,(muzzle.y-center.y)*cam.basis.y.y/slope)
+	var along = direction.dot(offset)
+	var length = along+sqrt(maxf(0,pow(radius*sin(arc),2)-offset.length_squared()+along*along))
+	var point = direction*length-offset
+	return center+Vector3(point.x,0,point.y)
