@@ -56,6 +56,33 @@ func run():
 		assert(game.cam.size*540/960>2*game.radius)
 	print("PASS globe and shot bounds")
 	print("PASS mining, launch and transfer")
+	for i in 2:
+		game.land(i)
+		for key in [KEY_W,KEY_A,KEY_S,KEY_D]:
+			var dir = {KEY_W:Vector3.FORWARD,KEY_S:Vector3.BACK,KEY_A:Vector3.LEFT,KEY_D:Vector3.RIGHT}[key]
+			var before = game.home.global_position
+			hold(key,true)
+			game.surface(.08)
+			hold(key,false)
+			assert(game.pilot.basis.z.dot(dir)>.999)
+			assert((game.home.global_position-before).dot(dir)<0)
+			assert(absf(game.pilot.legs[0].rotation.x)>.01)
+		game.surface(.02)
+		assert(game.pilot.legs[0].rotation.x==0)
+		for j in 4:
+			game.age = j*1.57+.6
+			game.spawn = 0
+			game.surface(.016)
+		assert(game.swarm.size()==4)
+		hold(KEY_S,true)
+		game.surface(.045)
+		hold(KEY_S,false)
+		game.set_process(false)
+		for j in 4: await process_frame
+		if DisplayServer.get_name() != "headless":
+			root.get_texture().get_image().save_png("user://combat%d.png"%i)
+		game.set_process(true)
+	print("PASS facing, stride, idle and swarm")
 	quit()
 
 func hold(k,down):

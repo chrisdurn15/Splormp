@@ -7,10 +7,10 @@ const PALETTES = [
 	["100d24","322550","534478","9065aa","e1dcff","ff4272","201936","21fff5"]]
 var style = 0
 var colors = []
-var stage = Node3D.new()
-var camera = Camera3D.new()
-var light = DirectionalLight3D.new()
-var layer = CanvasLayer.new()
+@onready var stage = Node3D.new()
+@onready var camera = Camera3D.new()
+@onready var light = DirectionalLight3D.new()
+@onready var layer = CanvasLayer.new()
 var blocks = []
 var rng = RandomNumberGenerator.new()
 var angle = .29
@@ -101,20 +101,7 @@ func build(i):
 		for z in [-1,1]:
 			box(hull+Vector3(x*1.42,-.26,z*.94),Vector3(.24,.64,.24),colors[6])
 			box(hull+Vector3(x*1.42,-.46,z*.94),Vector3(.55,.12,.48),colors[5])
-	var batch = MultiMeshInstance3D.new()
-	stage.add_child(batch)
-	var mm = MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = BoxMesh.new()
-	var mat = StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mm.mesh.material = mat
-	mm.instance_count = blocks.size()
-	for n in blocks.size():
-		mm.set_instance_transform(n,blocks[n][0])
-		mm.set_instance_color(n,blocks[n][1])
-	batch.multimesh = mm
+	stage.add_child(batch_of(blocks))
 	text_at(32,22,"S P L O R M P     /     SURFACE STUDIES",12,colors[7])
 	text_at(30,43,"0%d    %s"%[i+1,LOOKS[i]],25,Color.WHITE)
 	text_at(32,81,["Voxel  /  blue ice","Faceted hull  /  ochre","Voxel  /  mineral light"][i],14,Color("c2cde2"))
@@ -166,8 +153,8 @@ func paint(c):
 	return colors[5] if c.r>.65 else colors[6]
 
 # Rasterize the CC0 hull's triangles to a sparse grid once per selection.
-func voxel_ship(origin):
-	var mesh = load("res://art/spaceCraft1.obj")
+func voxel_ship(origin,id="spaceCraft1"):
+	var mesh = load("res://art/"+id+".obj")
 	var cells = {}
 	for j in mesh.get_surface_count():
 		var arrays = mesh.surface_get_arrays(j)
@@ -211,3 +198,19 @@ func suit(p):
 	box(p+Vector3(0,1.12,0),Vector3(.63,.55,.54),white)
 	box(p+Vector3(0,1.13,.23),Vector3(.58,.31,.19),dark)
 	box(p+Vector3(.12,1.19,.33),Vector3(.21,.065,.02),colors[7])
+
+static func batch_of(blocks):
+	var batch = MultiMeshInstance3D.new()
+	var mm = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = BoxMesh.new()
+	var mat = StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mm.mesh.material = mat
+	mm.instance_count = blocks.size()
+	for n in blocks.size():
+		mm.set_instance_transform(n,blocks[n][0])
+		mm.set_instance_color(n,blocks[n][1])
+	batch.multimesh = mm
+	return batch

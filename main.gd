@@ -27,8 +27,9 @@ var world = Node3D.new()
 var cam = Camera3D.new()
 var hud = CanvasLayer.new()
 var globe: Node3D
-var pilot: MeshInstance3D
-var home: MeshInstance3D
+const Actor = preload("res://actor.gd")
+var pilot: Node3D
+var home: Node3D
 var ores = []
 var swarm = []
 var hp = 100.
@@ -59,7 +60,10 @@ func _ready():
 		var sun = DirectionalLight3D.new()
 		add_child(sun)
 		sun.rotation_degrees = Vector3(-52,angle,0)
-		sun.light_energy = 1.45 if angle == 35 else .6
+		sun.shadow_enabled = angle == 35
+		sun.directional_shadow_max_distance = 285
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+		sun.light_energy = 1.02 if angle == 35 else .43
 	new_run()
 
 func clear():
@@ -330,13 +334,24 @@ func land(i):
 	ball.mesh = SphereMesh.new()
 	ball.mesh.radial_segments = 192
 	ball.mesh.rings = 96
-	ball.scale = Vector3.ONE*radius*2
-	var mat = StandardMaterial3D.new()
-	mat.albedo_color = Color("265369") if i == 0 else Color("833d31")
+	ball.mesh.height = radius*2
+	ball.mesh.radius = radius
+	var mat = ShaderMaterial.new()
+	mat.shader = preload("res://regolith.gdshader")
+	mat.set_shader_parameter("base",Color("234168") if i==0 else Color("301d46"))
+	mat.set_shader_parameter("ridge",Color("61849e") if i==0 else Color("93526e"))
 	ball.material_override = mat
-	home = model(globe,SHIPS[ship],2)
+	var kit = preload("res://styles.gd").new()
+	for hex in kit.PALETTES[i*2]: kit.colors.append(Color(hex))
+	kit.voxel_ship(Vector3.ZERO,SHIPS[ship])
+	home = kit.batch_of(kit.blocks)
+	globe.add_child(home)
+	var bounds = load("res://art/"+SHIPS[ship]+".obj").get_aabb()
+	home.scale = Vector3.ONE*2.4/(.28*maxf(bounds.size.x,bounds.size.z))
+	kit.free()
 	place(home,Vector3(-1.6,radius,0).normalized())
-	pilot = model(world,"astronaut",.9)
+	Actor.shadow(home,.92/home.scale.x)
+	pilot = Actor.new().setup(world,"pilot")
 	pilot.position.y = .1
 	deposits = [Vector3(2.2,radius,0).normalized(),Vector3(-4,radius,-3).normalized()]
 	for j in int(4*PI*radius*radius/34):
@@ -358,7 +373,7 @@ func refresh_ore(top):
 	ores.clear()
 	for n in deposits:
 		if n.distance_squared_to(top)*radius*radius > 18*18: continue
-		var ore = model(globe,"rocksOre",1)
+		var ore = Actor.new().setup(globe,"ore")
 		place(ore,n)
 		ore.set_meta("normal",n)
 		ores.append(ore)
@@ -391,6 +406,7 @@ func surface(dt):
 		globe.rotate(Vector3(-move.y,0,move.x).normalized(),dt*WALK_SPEED/radius)
 		globe.basis = globe.basis.orthonormalized()
 		pilot.rotation.y = atan2(move.x,move.y)
+	pilot.animate(dt,not move.is_zero_approx())
 	var top = globe.basis.inverse()*Vector3.UP
 	if top.distance_to(last_scan)*radius>3: refresh_ore(top)
 	var info = "Find an ore cluster • first deposit is east of the ship"
@@ -415,7 +431,7 @@ func surface(dt):
 	spawn -= dt*(3 if drilling else 1)
 	if spawn <= 0 and swarm.size()<32:
 		spawn = maxf(.42,3-age*.07)
-		var mob = model(globe,"alien" if site else "robot",.8)
+		var mob = Actor.new().setup(globe,"skitter" if site else "seeker")
 		place(mob,globe.basis.inverse()*Vector3(sin(age)*6,radius,cos(age)*6).normalized())
 		swarm.append(mob)
 	var muzzle = pilot.position+Vector3.UP*.43
@@ -439,6 +455,11 @@ func surface(dt):
 	for mob in swarm:
 		var n = mob.position.normalized()
 		place(mob,n.slerp(top,minf(1,dt*1.2/maxf(.001,n.angle_to(top)*radius))))
+		var up = mob.position.normalized()
+		var front = top.slide(up).normalized()
+		if front.length_squared()>.9:
+			mob.basis = Basis(up.cross(front).normalized(),up,front)
+		mob.animate(dt)
 		if n.distance_to(top)*radius<.63: hp -= dt*14
 		var offset = cam.unproject_position(mob.global_position+Vector3.UP*.36)-start
 		if n.angle_to(top)*radius<=RANGE_M and offset.length()<best and (offset.dot(aim)>0 and absf(offset.cross(aim))<24 or offset.length()<22):

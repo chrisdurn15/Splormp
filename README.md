@@ -27,8 +27,8 @@ All eight OBJ models and their corresponding MTL files come from [Kenney Space K
 |---|---|
 | spaceCraft1, spaceCraft3, spaceCraft5 | Scrapper, Ranger and Research hulls |
 | astronaut and Textures/astronaut.png | Pilot |
-| robot | Rime enemy and hangar display |
-| alien and Textures/alien.png | Cinder enemy and hangar display |
+| robot | Hangar display |
+| alien and Textures/alien.png | Hangar display |
 | rocksOre | Deposits |
 | satelliteDish | Hangar prop |
 
@@ -36,11 +36,11 @@ The map, stars, spherical ground, trajectory and interface use Godot drawing pri
 
 ## Boundaries
 
-Only stellar gravity and planar motion are simulated. Capture and launch are instant fuel transactions. The forecast samples the next 88,000 seconds. Atlas is a map target only. The planets are small smooth spheres with fresh deposits each visit. Memory lasts until closing the game. No save, ship editor, mech, space combat, mobile controls or exported build yet. See docs/design.md for longer-term decisions.
+Only stellar gravity and planar motion are simulated. Capture and launch are instant fuel transactions. The forecast samples the next 88,000 seconds. Atlas is a map target only. The planets have spherical collision surfaces and fresh deposits each visit. Memory lasts until closing the game. No save, ship editor, mech, space combat, mobile controls or exported build yet. See docs/design.md for longer-term decisions.
 
 ## Art studies
 
-Press V from navigation to pause and inspect a small 3D diorama. Use 1–3 to switch, left/right to orbit, Z for close-up and V or Escape to resume. The playable planet still uses the original art.
+Press V from navigation to pause and inspect a small 3D diorama. Use 1–3 to switch, left/right to orbit, Z for close-up and V or Escape to resume.
 
 ![Frostline](docs/style0.png)
 ![Red Basin](docs/style1.png)
@@ -51,3 +51,12 @@ All use the same terrain seed and Kenney spaceCraft1. Red Basin uses the origina
 ## Surface scale
 
 Rime has a 72 m gameplay radius and Cinder has a 108 m radius. Walking at 3.6 m/s takes about 2 min 6 s and 3 min 9 s respectively for a full great circle. Z pauses the surface while showing the globe. The rifle uses instant hits with a 7 m surface range and a tracer ending at a target or the ground. Deposits are streamed locally and only persist during the current landing.
+
+## Playable voxel surfaces
+
+The flight map and hangar use the original controls. Press L at Rime to try the ice palette. Cinder uses the purple palette. Walk with WASD and fire independently with the mouse. The helmet visor points forward and the pack is on the back.
+
+![Rime seekers](docs/surface.png)
+![Cinder skitters](docs/cinder.png)
+
+The landed hull uses the selected CC0 Kenney ship converted to blocks. The articulated pilot, hovering seekers, six-legged skitters and ore clusters use colored Godot primitives in actor.gd. The regolith shader shades the existing spherical surface. Both enemies still share pursuit and damage rules.
