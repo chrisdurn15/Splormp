@@ -1,10 +1,35 @@
 # Design direction beyond First Orbit
 
+## Ship construction rules
+
+Players choose where every part goes. Every module, including an engine, accepts another module on any of its six faces. Use the same recessed square connector dimensions and alignment on every part. Snap faces flush and hide hardware at joined surfaces. Keep mounts on the outer faces available for further expansion. Allow asymmetric and unbalanced builds. Preview interference, covered hatches, blocked exhausts and unwanted rotation before launch. Let the player decide how to handle them.
+
+Start with four separate compartments. Use simple whole-tonne dry masses and show current loaded mass beside each part. These first tuning values are provisional.
+
+| Compartment | Dry mass | Visual cue |
+|---|---:|---|
+| Cockpit | 2 t | Blunt nose and broad flat glass |
+| Cargo | 1 t | Inset loading hatch |
+| Reactor | 3 t | Recessed cooling fins with a thin cyan slit |
+| Engine | 2 t | Layered graphite shields and angular exhaust vanes |
+
+Use sharp planar armor within each module's footprint so neighbors can sit flush. Keep a common ivory and graphite palette, small orange alignment marks and narrow dark seams. Use geometry to identify compartments at gameplay zoom. Reference concepts show different arrangements. The shared connector standard takes precedence over illustrative variations.
+
+[Breakwater, compact](ships/breakwater.png) · [Crosswind, wide](ships/crosswind.png) · [Highwater, stacked](ships/highwater.png)
+
+### Balance is the player's job
+
+Show the center of mass, the active thrust line and the direction of any resulting turn. For parallel engines, the center of thrust is the thrust-weighted center of the active engines. A straight burn needs the thrust line to pass through the center of mass. For arbitrary engine orientations, sum each engine's torque about the center of mass as well as its force. Opposing engines can cause rotation even when net force is zero.
+
+Update the preview during placement, rotation, loading, fuel use, throttle changes and separation. Show empty and loaded cases. Players can move cargo, reconfigure modules or adjust individual engines. Never silently move components or cancel torque.
+
+**Crosswind example.** Put the cockpit and engine on the centerline, the cargo bay one metre left and the reactor one metre right. Assume parallel forward thrust and equal mounting height. Empty, the 8 t ship balances 0.25 m to the right of the thrust line. Adding 2 t of ore on the left centers the 10 t ship. Adding another 2 t shifts the center 0.17 m left and reverses the turn under thrust.
+
 ## Flight and separation
 
 Move to patched conics with continuous position and velocity at sphere changes. Keep manual burns with plane crossing indicators for normal and antinormal assists. Track terrain clearance, vertical speed, lateral speed, local gravity, drag and available thrust. Arm automatic braking at the last safe stopping point with a margin for engine delay. Warn early if the ship cannot arrest descent. Terminal speed varies with altitude and is absent in vacuum.
 
-Represent modules as connected parts with docking ports. Cutting a port creates two persistent assemblies. Both inherit the original velocity before any separation impulse. Recompute mass, center of mass, accessible fuel, power and thrust for each. Preview both delta-v budgets before release. Retain the orbiting section's trajectory and require a low relative speed rendezvous. A surface cache keeps its coordinates. Never silently discard cargo. Try an orbital refinery and a detachable single-engine lander first. Leave room for walkable compartments, sealed doors, repairs and boarding actions.
+Represent modules as connected parts with docking ports. Recompute connected groups after cutting a port. Only disconnected groups become independent assemblies. Each inherits the velocity at its own center of mass, including the parent’s rotation, before any separation impulse. Recompute mass, center of mass, accessible fuel, power and thrust for each. Preview both delta-v budgets before release. Retain the orbiting section's trajectory and require a low relative speed rendezvous. A surface cache keeps its coordinates. Never silently discard cargo. Try an orbital refinery and a detachable single-engine lander first. Leave room for walkable compartments, sealed doors, repairs and boarding actions.
 
 Coasting leaves a detectable contact. Burns reveal propulsion. A planet can block line of sight unless a relay sees around it. Show who has sight of each contact. Pirate carriers launch swarms in a local moving frame with momentum preserved.
 
