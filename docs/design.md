@@ -13,9 +13,26 @@ Start with four separate compartments. Use simple whole-tonne dry masses and sho
 | Reactor | 3 t | Recessed cooling fins with a thin cyan slit |
 | Engine | 2 t | Layered graphite shields and angular exhaust vanes |
 
-Use sharp planar armor within each module's footprint so neighbors can sit flush. Keep a common ivory and graphite palette, small orange alignment marks and narrow dark seams. Use geometry to identify compartments at gameplay zoom. Reference concepts show different arrangements. The shared connector standard takes precedence over illustrative variations.
+Use sharp planar armor within each module's footprint so neighbors can sit flush. Keep a consistent palette across the ship, subtle alignment marks and narrow dark seams. The first studies used ivory and graphite. Use geometry to identify compartments at gameplay zoom. Reference concepts show different arrangements. The shared connector standard takes precedence over illustrative variations.
 
 [Breakwater, compact](ships/breakwater.png) · [Crosswind, wide](ships/crosswind.png) · [Highwater, stacked](ships/highwater.png)
+
+### Ship art studies
+
+| Concept | Visual direction |
+|---|---|
+| [Cinnabar](ships/cinnabar.png) | Inked red enamel with a cream stripe along the centerline |
+| [Sounding](ships/sounding.png) | Hand-painted blue armor, amber lights and a raised cockpit |
+| [Afterimage](ships/afterimage.png) | Purple pixel art with mint markings and lime exhausts |
+| [Saltglass](ships/saltglass.png) | Muted jade armor and a tall, vented reactor |
+
+### Moving parts and trimming engines
+
+In the ship editor, pick up any installed module, rotate it and place it on another free face, including a face on an engine. A loaded hold moves with its contents. Preview the proposed center of mass, thrust line and torque before committing. Cancel restores the original assembly. Keep the same parts, payload and fuel throughout a move.
+
+Give every engine its own 0–100% throttle. Show each engine's actual thrust, total thrust and residual turn. Preserve the player's chosen ratios when adjusting the master throttle. Warn if a requested straight burn exceeds the available control range.
+
+For example, put two equal forward engines one metre either side of the centerline. If a loaded hold shifts the center of mass 0.2 m to starboard, 60% starboard and 40% port give a straight burn with no other offsets. Moving the hold to the opposite side reverses the required split. Changing throttle trades available thrust for balance.
 
 ### Balance is the player's job
 
