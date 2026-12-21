@@ -6,7 +6,6 @@ const Snow = Color("f7f1df")
 const Fire = Color("ff572b")
 const Mint = Color("43fff6")
 var torso = Node3D.new()
-var rifle
 var legs = []
 var arms = []
 var phase = 0.
@@ -29,32 +28,6 @@ func setup(parent,id,material_id=0):
 	kind = id
 	if id!="ore": shadow(self,.45)
 	match id:
-		"pilot":
-			block(0,.5,0,.43,.4,.31,Fire)
-			block(0,.42,0,.45,.08,.33,Ink)
-			block(0,.57,-.21,.36,.38,.17,Steel)
-			block(0,.6,-.31,.24,.08,.05,Mint)
-			block(0,.89,0,.56,.45,.48,Snow)
-			block(0,.89,.20,.51,.28,.18,Ink)
-			block(0,.94,.298,.37,.09,.03,Mint)
-			block(.12,.88,.3,.13,.04,.03,Snow)
-			block(0,1.125,.09,.12,.03,.3,Fire)
-			part(torso)
-			for s in [-1,1]:
-				block(0,-.12,0,.16,.25,.17,Steel)
-				block(0,-.25,.03,.19,.14,.25,Ink)
-				block(0,-.17,0,.18,.07,.2,Snow)
-				legs.append(part(torso,s*.12,.32))
-				block(0,-.09,0,.15,.21,.23,Snow)
-				block(0,-.23,.03,.14,.14,.18,Ink)
-				arms.append(part(torso,s*.29,.68))
-			block(0,0,.12,.21,.21,.57,Ink)
-			block(0,.06,.15,.22,.11,.36,Fire)
-			block(0,.13,.06,.12,.05,.19,Snow)
-			block(0,0,.49,.12,.13,.23,Steel)
-			block(0,0,.61,.17,.17,.14,Ink)
-			block(0,0,.65,.18,.18,.045,Mint)
-			rifle = part(torso,.18,.63,.28)
 		"seeker":
 			block(0,.5,0,.49,.36,.49,Ink)
 			block(0,.7,0,.37,.1,.38,Steel)
@@ -92,14 +65,9 @@ func setup(parent,id,material_id=0):
 	return self
 
 func animate(dt,moving=true):
-	phase += dt*(15 if kind=="pilot" else 11)
+	phase += dt*11
 	var swing = sin(phase) if moving else 0.
-	if kind=="pilot":
-		torso.position.y = absf(swing)*.052
-		for j in 2:
-			legs[j].rotation.x = swing*(.72 if j else -.72)
-			arms[j].rotation.x = -legs[j].rotation.x*.8
-	elif kind=="seeker":
+	if kind=="seeker":
 		torso.position.y = sin(phase*.45)*.09
 		for j in 2: arms[j].rotation.x = swing*.28
 	else:
@@ -186,12 +154,3 @@ func chase(game,n,top,dt):
 			if buried: speed = 3.4
 		4: speed *= .75
 	return n.slerp(goal,minf(1,dt*speed/maxf(.001,n.angle_to(goal)*game.radius)))
-
-func brace(kick):
-	# Positive local Z is forward. Pull the receiver back and raise the muzzle.
-	torso.rotation.x = -.13*kick
-	rifle.position.z = .28-.12*kick
-	rifle.rotation.x = -.18*kick
-	arms[0].rotation.x = -1.12
-	arms[1].rotation.x = -1.42
-	return rifle.to_global(Vector3(0,0,.68))

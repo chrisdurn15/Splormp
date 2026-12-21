@@ -2,6 +2,16 @@
 
 Open project.godot in Godot 4.7.2, wait for import and press F5. Keyboard and mouse prototype. The name is provisional.
 
+## Drydock pilot
+
+Press **L** to land. Move with **WASD** and hold the left mouse button to aim and fire while strafing.
+
+![Front and rear views of the playable exoskeleton](docs/drydock-pilot.png)
+
+The opaque visor leaves the pilot’s species open. The helmet, chest, arms, gloves, legs and boots use separate meshes in [exosuit.gd](exosuit.gd). The gloves follow the rifle through recoil. Equipment swapping and suit upgrades are future work.
+
+Run `godot --headless -s check_suit.gd` to test articulation. With a graphical display, omit `--headless` to save front and rear views and a surface screenshot under `user://`.
+
 ## Surface loot
 
 Walk near green shards for XP. Press **F** by a yellow crate to take its weapon and **Q** to switch back to the starter. [Weapon and modifier catalogue](docs/arsenal.md)

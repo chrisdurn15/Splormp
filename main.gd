@@ -468,7 +468,7 @@ func land(i):
 	place(home,Vector3(-2.36,radius,0).normalized())
 	Actor.shadow(home,1.58/home.scale.x)
 	attach_modules(-.96)
-	pilot = Actor.new().setup(world,"pilot")
+	pilot = preload("res://exosuit.gd").new().setup(world)
 	pilot.position.y = .1
 	deposits = [Vector3(2.2,radius,0).normalized(),Vector3(-4,radius,-3).normalized()]
 	for j in int(4*PI*radius*radius/34):
@@ -615,7 +615,6 @@ func surface(dt,cursor = get_viewport().get_mouse_position()):
 	aim_hold -= dt
 	if move and aim_hold<=0:
 		pilot.rotation.y = atan2(move.x,move.y)
-	pilot.animate(dt,not move.is_zero_approx())
 	var top = globe.basis.inverse()*Vector3.UP
 	if top.distance_to(last_scan)*radius>3: refresh_ore(top)
 	var height = terrain.distance_at(top)
@@ -668,7 +667,6 @@ func surface(dt,cursor = get_viewport().get_mouse_position()):
 	var line = hud.get_child(3)
 	line.visible = fx.flash>.01 and not fx.comic
 	line.modulate.a = clampf((fx.flash-.01)/.075,0,1)
-	pilot.brace(fx.kick())
 	turret -= dt
 	if turret <= 0 and swarm.size() > 0:
 		var enemy = swarm[0]
@@ -699,6 +697,10 @@ func surface(dt,cursor = get_viewport().get_mouse_position()):
 		# Convert the projected shot back to the local walking plane.
 		pilot.rotation.y = atan2(aim.x, -aim.y/cam.basis.y.z)
 		aim_hold = .17
+	# Feet follow travel even when the rifle tracks a different heading.
+	var travel = pilot.basis.inverse() * Vector3(move.x,0,move.y).normalized()
+	pilot.animate(dt,travel)
+	pilot.brace(fx.kick())
 	if firing and cooldown<=0:
 		cooldown = gun.interval*(1.-.025*mini(3,stock[2])/.18)
 		var comic = hybrid and render_style==2 and impacts_enabled
