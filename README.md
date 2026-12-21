@@ -2,6 +2,14 @@
 
 Open project.godot in Godot 4.7.2, wait for import and press F5. Keyboard and mouse prototype. The name is provisional.
 
+## Drydock ship
+
+Press **O** on the map to inspect the 3D ship. Rotate with the arrow keys and zoom with the wheel. **[** and **]** cycle the two side mounts independently in orbit and on the ground. Press **M** to return to navigation. **G** opens three preset builds.
+
+[Editable Blender models and export instructions](docs/blender/README.md) · [Ship art references](docs/ships/README.md) · [Godot runtime model](art/drydock/modules.glb)
+
+Godot loads the GLB directly. Blender is optional. The pilot and ship share the enamel shader. Earlier study images and videos below show previous builds.
+
 ## Drydock pilot
 
 Press **L** to land. Move with **WASD** and hold the left mouse button to aim and fire while strafing.
@@ -49,9 +57,9 @@ Run godot --headless --import then godot --headless -s check.gd. The smoke test 
 
 ## Art register
 
-All eight OBJ models and their corresponding MTL files come from [Kenney Space Kit 1.0](https://kenney.nl/assets/space-kit) via [this pinned mirror](https://github.com/ETdoFresh/kenney.nl/tree/45df48c4d45f8716216b1a9e22df0b69cd9f5932/space-kit-1.0/Models). CC0, see art/License.txt.
+The eight legacy OBJ models and their corresponding MTL files come from [Kenney Space Kit 1.0](https://kenney.nl/assets/space-kit) via [this pinned mirror](https://github.com/ETdoFresh/kenney.nl/tree/45df48c4d45f8716216b1a9e22df0b69cd9f5932/space-kit-1.0/Models). CC0, see art/License.txt.
 
-| Files | Use |
+| Files | Original use |
 |---|---|
 | spaceCraft1, spaceCraft3, spaceCraft5 | Scrapper, Ranger and Research hulls |
 | astronaut and Textures/astronaut.png | Pilot |
@@ -60,7 +68,7 @@ All eight OBJ models and their corresponding MTL files come from [Kenney Space K
 | rocksOre | Deposits |
 | satelliteDish | Hangar prop |
 
-The map, stars, spherical ground, trajectory and interface use Godot drawing primitives and the engine font. The hangar is a model comparison. Its display companions are not selectable pilots.
+The map, stars, spherical ground, trajectory and interface use Godot drawing primitives and the engine font. The hangar uses the Drydock meshes.
 
 ## Boundaries
 
@@ -87,7 +95,7 @@ The flight map and hangar use the original controls. Press L at Rime to try the 
 ![Rime seekers](docs/surface.png)
 ![Cinder skitters](docs/cinder.png)
 
-The hybrid hull uses the selected low-poly Kenney ship with procedural paint. The classic hull uses its voxel conversion. The articulated pilot, hovering seekers, six-legged skitters and ore clusters use colored Godot primitives in actor.gd. The regolith shader blends regional colors by elevation.
+All surface presets use the same modular Drydock hull and articulated pilot. Seekers, skitters and ore clusters use colored Godot primitives in actor.gd. The regolith shader blends regional colors by elevation.
 
 ### Combat pass
 
@@ -143,7 +151,7 @@ The landed hull is now 175% of its previous size. Press T on foot to cycle groun
 | Strata and veins | [View](docs/surfaces/look02.png) | [View](docs/surfaces/look12.png) |
 | Both mounts occupied | [View](docs/surfaces/pods0.png) | [View](docs/surfaces/pods1.png) |
 
-On the surface, [ and ] cycle the left and right attachment independently between empty, cargo pod and twin cannon. These are visual fittings retained through launch and the ship view. They do not affect combat, mass or storage. The base hull is one piece. The comparison renders use the same landing coordinates and seed 721. Run godot --headless -s check_styles.gd for the comparison and fitting checks.
+On the surface and in orbit, [ and ] cycle each side between empty, cargo hold, twin autocannon, missile pod, railgun and beam projector. These are visual fittings retained through launch and the ship view. They do not affect combat, mass or storage. The starter hull has four independent meshes. The comparison renders use the same landing coordinates and seed 721. Run godot --headless -s check_styles.gd for the comparison and fitting checks.
 
 ## Live surface render comparison
 

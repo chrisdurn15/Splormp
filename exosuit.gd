@@ -39,9 +39,10 @@ func finish(parent, label):
 	surface.clear()
 	return piece
 
-func quad(a,b,c,d,color):
+func quad(a,b,c,d,color,wear=.1):
 	var normal = (b-a).cross(c-a).normalized()
 	for point in [a,b,c,a,c,d]:
+		surface.set_uv(Vector2(wear,0))
 		surface.set_color(color)
 		surface.set_normal(normal)
 		surface.add_vertex(point)
@@ -63,8 +64,8 @@ func plate(x,y,z,w,h,d,color,cut=.018):
 			var j = (i+1)%8
 			if layer>0:
 				var tint = color
-				if layer==3 and color==NAVY: tint = COPPER if i%3==1 else BLUE
-				quad(prev[i],prev[j],ring[j],ring[i],tint)
+				if layer==3 and color==NAVY: tint = BLUE
+				quad(prev[i],prev[j],ring[j],ring[i],tint,.019 if layer!=2 else .1)
 		if layer==0 or layer==3:
 			if layer==0: ring.reverse()
 			for i in [1,3,5]: quad(ring[0],ring[i],ring[i+1],ring[i+2],color)
@@ -96,7 +97,11 @@ func setup(parent):
 	plate(0,0,0,.415,.356,.36,NAVY,.075)
 	plate(0,.006,.102,.426,.245,.23,FRAME,.065)
 	plate(0,.012,.14,.391,.193,.184,GLASS,.055)
-	plate(0,.061,.233,.21,.016,.006,Color("7898b7"))
+	for offset in [-.105,-.064]:
+		var corner = Vector3(offset,-.067,.233)
+		var slant = Vector3(.07,.155,0)
+		var width = Vector3(.027 if offset<-.1 else .009,0,0)
+		quad(corner,corner+width,corner+width+slant,corner+slant,Color("435373"))
 	plate(0,.132,.138,.433,.05,.186,BLUE,.047)
 	plate(0,-.115,.181,.235,.047,.075,NAVY)
 	plate(.073,.18,.015,.077,.022,.261,LAMP)

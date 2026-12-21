@@ -86,6 +86,7 @@ static func shadow(parent,r):
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.albedo_color = Color("0b0e2d88")
 	mesh.material = mat
+	disc.name = "Shadow"
 	disc.mesh = mesh
 	parent.add_child(disc)
 	disc.position = Vector3(.06,.025,.06)

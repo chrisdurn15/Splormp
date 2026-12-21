@@ -5,7 +5,7 @@ const GOLD = Color("ffc477")
 const CENTER = Vector2(480,265)
 const MU = 40000.0
 const DT = 0.04
-const SHIPS = ["spaceCraft1","spaceCraft3","spaceCraft5"]
+const Drydock = preload("res://hardpoints.gd")
 const NAMES = ["RIME","CINDER","ATLAS"]
 const COLORS = [CYAN,Color("fa8660"),Color("bea1ff")]
 var radii = [114.,169.,219.]
@@ -20,6 +20,7 @@ var warp = 0
 var sail = false
 var mode = "map"
 var ship = 0
+const PRESETS = [[0,0],[2,3],[4,5]]
 var site = 0
 var terrain
 var world_seed
@@ -158,6 +159,10 @@ func nearby(x,t):
 	return -1
 
 func _unhandled_input(e):
+	if mode=="orbit" and e is InputEventMouseButton and e.pressed:
+		if e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+			cam.size = clampf(cam.size+(-.5 if e.button_index==MOUSE_BUTTON_WHEEL_UP else .5),5.,12.)
+		return
 	if mode!="ground" or zoom>VIEW: return
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
@@ -172,6 +177,11 @@ func _unhandled_key_input(e):
 		return
 	if mode=="ascent":
 		if k in [KEY_M,KEY_SPACE]: finish_launch()
+		return
+	if mode in ["ground","orbit"] and k in [KEY_BRACKETLEFT,KEY_BRACKETRIGHT]:
+		var slot = 0 if k==KEY_BRACKETLEFT else 1
+		fittings[slot] = (fittings[slot]+1)%Drydock.OPTIONS.size()
+		mounts.fit(slot*2-1,fittings[slot])
 		return
 	if mode=="orbit":
 		if k in [KEY_O,KEY_M,KEY_ESCAPE,KEY_SPACE]:
@@ -204,6 +214,7 @@ func _unhandled_key_input(e):
 	if mode == "gallery":
 		if k in [KEY_1,KEY_2,KEY_3]:
 			ship = k-KEY_1
+			fittings = PRESETS[ship].duplicate()
 			clear()
 			mode = "map"
 		return
@@ -232,11 +243,6 @@ func _unhandled_key_input(e):
 				refresh_ore(globe.basis.inverse()*Vector3.UP)
 			hybrid = true
 			art_pass.apply(true)
-		if k in [KEY_BRACKETLEFT,KEY_BRACKETRIGHT]:
-			var slot = 0 if k==KEY_BRACKETLEFT else 1
-			fittings[slot] = (fittings[slot]+1)%3
-			mounts.fit(slot*2-1,fittings[slot])
-			art_pass.style(mounts)
 		if k == KEY_H:
 			hybrid = not hybrid
 			art_pass.apply(hybrid)
@@ -273,7 +279,7 @@ func _process(delta):
 		return
 	if mode=="orbit":
 		orbit_clock += delta
-		home.position.y = .75+.11*sin(orbit_clock*1.7)
+		home.position.y = .1+.11*sin(orbit_clock*1.7)
 		home.rotation.y += delta*(Input.get_axis("ui_left","ui_right")+.09)
 		orbit_body.rotate_y(delta*.022)
 		return
@@ -394,19 +400,20 @@ func gallery():
 	mode = "gallery"
 	cam.size = 18
 	caption(44,30,"S P L O R M P     /     HANGAR    +    01",22,CYAN)
-	caption(44,76,"KENNEY    •    SPACE KIT   1.0                                   SELECT A HULL    1   /   2   /   3",15)
+	caption(44,76,"DRYDOCK    •    MODULES                                   SELECT A HULL    1   /   2   /   3",15)
 	for i in 3:
 		var x = (i-1)*5.6
-		var hull = model(world,SHIPS[i],4.1)
-		hull.position = Vector3(x,0,-1.35)
-		hull.rotation_degrees = Vector3(-14,38,0)
-		var crew = model(world,["astronaut","robot","alien"][i],1.25)
-		crew.position = Vector3(x-1,0,2.05)
-		crew.rotate_y(-.4)
-		var prop = model(world,["rocksOre","satelliteDish","rocksOre"][i],1.25)
-		prop.position = Vector3(x+1,0,2.05)
+		var hull = Node3D.new()
+		world.add_child(hull)
+		var demo = Drydock.new().setup(hull,i,true)
+		demo.fit(-1,PRESETS[i][0])
+		demo.fit(1,PRESETS[i][1])
+		hull.scale = Vector3.ONE*1.17
+		hull.position = Vector3(x,0,0)
+		hull.rotation_degrees = Vector3(-24,-28,0)
+		caption(105+i*299,385,["BASE HULL","CANNON + MISSILES","RAILGUN + BEAM"][i],13,CYAN)
 		caption(104+i*299,435,["01    /    SCRAPPER","02    /    RANGER","03    /    RESEARCH"][i],16,GOLD)
-	caption(44,493,"G    RETURN TO NAVIGATION                                         CC0    /    KENNEY.NL",14,CYAN)
+	caption(44,493,"G    RETURN TO NAVIGATION                                         DRYDOCK   /   01",14,CYAN)
 
 func place(m,n):
 	m.position = n*terrain.distance_at(n)
@@ -453,7 +460,7 @@ func land(i):
 	mat.set_shader_parameter("base",Color("122741") if i==0 else Color("1b122e"))
 	mat.set_shader_parameter("ridge",Color("648eaa") if i==0 else Color("ad587a"))
 	ball.material_override = mat
-	make_hull(globe,i*2)
+	make_hull(globe,true)
 	aim_hold = 0
 	relay = preload("res://outcrop.gd").create(site,true,0)
 	globe.add_child(relay)
@@ -464,10 +471,8 @@ func land(i):
 		globe.add_child(cluster)
 		cluster.visible = false
 		scenery.append(cluster)
-	home.scale *= 1.75
 	place(home,Vector3(-2.36,radius,0).normalized())
-	Actor.shadow(home,1.58/home.scale.x)
-	attach_modules(-.96)
+	Actor.shadow(home,1.32)
 	pilot = preload("res://exosuit.gd").new().setup(world)
 	pilot.position.y = .1
 	deposits = [Vector3(2.2,radius,0).normalized(),Vector3(-4,radius,-3).normalized()]
@@ -539,7 +544,7 @@ func launch():
 	update_recoil()
 	ascent = 0
 	pilot.hide()
-	home.get_child(0).hide()
+	home.get_node("Shadow").hide()
 	for child in hud.get_children(): child.hide()
 	caption(30,455,"LIFTOFF    /    "+NAMES[site],21,GOLD)
 	caption(30,490,"Space   Skip ascent",14)
@@ -562,6 +567,7 @@ func launch():
 
 func lift(dt):
 	ascent += dt
+	mounts.deploy(1.-ascent*1.7)
 	var t = minf(1,ascent/2.65)
 	var altitude = t*t*23
 	var normal = home.position.normalized()
@@ -773,15 +779,16 @@ func spawn_normal():
 			return globe.basis.inverse()*dir
 	return globe.basis.inverse()*Vector3(19,radius,0).normalized()
 
-func make_hull(parent,palette):
-	var kit = preload("res://styles.gd").new()
-	for hex in kit.PALETTES[palette]: kit.colors.append(Color(hex))
-	kit.voxel_ship(Vector3.ZERO,SHIPS[ship])
-	home = kit.batch_of(kit.blocks)
+func make_hull(parent,landed):
+	home = Node3D.new()
 	parent.add_child(home)
-	var bounds = load("res://art/"+SHIPS[ship]+".obj").get_aabb()
-	home.scale = Vector3.ONE*2.4/(.28*maxf(bounds.size.x,bounds.size.z))
-	kit.free()
+	var assembly = Node3D.new()
+	home.add_child(assembly)
+	mounts = Drydock.new().setup(assembly,ship,landed)
+	if landed:
+		assembly.position.y = .814
+		assembly.rotation.y = -.96
+	for slot in 2: mounts.fit(slot*2-1,fittings[slot])
 
 func show_orbit(body):
 	clear()
@@ -790,11 +797,10 @@ func show_orbit(body):
 	warp = 0
 	cam.size = 9
 	var tint = COLORS[body] if body>=0 else CYAN
-	make_hull(world,2 if body==1 else 0)
-	home.scale *= 1.95
-	attach_modules(-.46)
-	home.rotation = Vector3(-.15,.95,-.18)
-	home.position.y = .75
+	make_hull(world,false)
+	home.scale *= 1.75
+	home.rotation = Vector3(-.44,-.55,-.04)
+	home.position.y = .1
 	orbit_body = MeshInstance3D.new()
 	world.add_child(orbit_body)
 	orbit_body.visible = body>=0
@@ -809,7 +815,7 @@ func show_orbit(body):
 	caption(30,26,"S P L O R M P     /     SHIP VIEW",15,tint)
 	caption(30,54,NAMES[body]+"   •   VICINITY" if body>=0 else "INTERPLANETARY",22)
 	caption(740,32,"FUEL     %.1f t"%fuel,17,GOLD)
-	caption(30,480,"←  →    Rotate hull       M    Navigation map       /       Flight paused",16)
+	caption(30,480,"←  →    Rotate hull     Wheel   Zoom     [   ]   Modules     M   Navigation map",16)
 
 # Sample the sightline in planet coordinates only when the rifle fires.
 func clear_fraction(start,end):
@@ -822,10 +828,3 @@ func clear_fraction(start,end):
 		if point.length()<terrain.distance_at(point.normalized())-.015:
 			return f
 	return 1.
-
-func attach_modules(yaw):
-	mounts = preload("res://hardpoints.gd").new()
-	home.add_child(mounts)
-	mounts.rotation.y = yaw
-	mounts.scale = Vector3.ONE/home.scale.x
-	for slot in 2: mounts.fit(slot*2-1,fittings[slot])

@@ -15,6 +15,8 @@ These eight illustrations define the base appearance of Splormp’s ship parts. 
 
 Every part will support upgrades. Keep the base illustration and category separate from any future upgrade state. Leave the mechanics and visual changes open for later design.
 
+[Editable Blender library](../blender/README.md) · [In-game orbit view](../orbit.png) · [In-game hangar](../hangar.png)
+
 ## Weapons
 
 | 01 · Twin autocannon · 1×1×1 | 02 · Missile pod · 1×1×1 |

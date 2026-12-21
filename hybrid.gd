@@ -6,7 +6,6 @@ var surface_mesh
 var original
 var paint = ShaderMaterial.new()
 var landscape = ShaderMaterial.new()
-var hull = MeshInstance3D.new()
 var screen = ColorRect.new()
 var active = false
 const BLACK = Color("11172c")
@@ -26,18 +25,6 @@ func setup(g,ball):
 	screen.material = ShaderMaterial.new()
 	screen.material.shader = preload("res://print.gdshader")
 	g.add_child(screen)
-	g.home.add_child(hull)
-	hull.mesh = load("res://art/"+g.SHIPS[g.ship]+".obj")
-	hull.scale = Vector3.ONE*.28
-	hull.rotation.y = -.96
-	hull.position.y = .21
-	for j in hull.mesh.get_surface_count():
-		var c = hull.mesh.surface_get_material(j).albedo_color
-		var mat = ShaderMaterial.new()
-		mat.shader = paint.shader
-		mat.set_shader_parameter("hull",true)
-		mat.set_shader_parameter("tint",CREAM if c.g>.8 else (Color("fc5121") if c.r>.6 else Color("163451")))
-		hull.set_surface_override_material(j,mat)
 	apply(g.hybrid)
 
 func style(node):
@@ -49,13 +36,9 @@ func apply(enabled):
 	landscape.set_shader_parameter("treatment",game.ground_style)
 	for mat in [paint,landscape,screen.material]:
 		mat.set_shader_parameter("look_id",game.render_style)
-	for j in hull.mesh.get_surface_count():
-		hull.get_surface_override_material(j).set_shader_parameter("look_id",game.render_style)
 	active = enabled
 	visible = enabled
 	screen.visible = enabled
-	hull.visible = enabled
-	game.home.layers = 0 if enabled else 1
 	surface_mesh.material_override = landscape if enabled else original
 	style(game.world)
 	for i in [0,1,2]: game.hud.get_child(i).visible = not enabled
