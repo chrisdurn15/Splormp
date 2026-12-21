@@ -8,6 +8,8 @@ Every bottom compartment gets landing gear regardless of type or orientation. Fo
 
 Use one cube size and two rectangular sizes on a common grid. The proposed dimensions are 1×1×1, 2×1×1 and 3×1×1 in any axis orientation. Each exposed unit square on every face accepts the same recessed mount. All joins must be completely flush. Keep glass, armor, vents, engine hardware and trim within the block volume. These rules override any conflicting details in older art.
 
+Assign each part a primary category in the [ship catalog](ships/README.md). Preserve the base art for each upgradable part. Upgrade design is deferred.
+
 Create one standalone weathered Drydock illustration per compartment before showing assemblies. Use the same three-quarter view, pale background and stowed legs as the [compartment gallery](ships/README.md). Retire unused variants when a direction is chosen.
 
 Players choose where every part goes. Every module, including an engine, accepts another module on any of its six faces. Use the same recessed square connector dimensions and alignment on every part. Snap faces flush and hide hardware at joined surfaces. Keep mounts on the outer faces available for further expansion. Allow asymmetric and unbalanced builds. Preview interference, covered hatches, blocked exhausts and unwanted rotation before launch. Let the player decide how to handle them.

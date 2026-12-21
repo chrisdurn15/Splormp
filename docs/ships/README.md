@@ -1,6 +1,21 @@
 # Drydock compartment art
 
-## Weapon candidates
+These eight illustrations define the base appearance of Splormp’s ship parts. Give each new compartment one primary category based on its function. Categories organize the catalog without restricting where parts can attach.
+
+| Category | Base compartment | Grid size |
+|---|---|---|
+| Command | [Cockpit](cockpit.png) | 1×1×1 |
+| Storage | [Cargo hold](cargo.png) | 1×1×1 |
+| Power | [Reactor](reactor.png) | 1×1×1 |
+| Propulsion | [Fusion engine](engine.png) | 1×1×1 |
+| Weapons | [Twin autocannon](autocannon.png) | 1×1×1 |
+| Weapons | [Missile pod](missiles.png) | 1×1×1 |
+| Weapons | [Railgun](rail.png) | 2×1×1 |
+| Weapons | [Beam projector](beam.png) | 2×1×1 |
+
+Every part will support upgrades. Keep the base illustration and category separate from any future upgrade state. Leave the mechanics and visual changes open for later design.
+
+## Weapons
 
 | 01 · Twin autocannon · 1×1×1 | 02 · Missile pod · 1×1×1 |
 |---|---|
@@ -14,10 +29,10 @@ Proposed placement rule: allow a neighbor on every face. If a block covers the f
 
 ## Starter compartments
 
-| Cockpit | Cargo |
+| Command · Cockpit | Storage · Cargo hold |
 |---|---|
 | [![Cockpit](cockpit.png)](cockpit.png) | [![Cargo](cargo.png)](cargo.png) |
-| **Reactor** | **Fusion engine** |
+| **Power · Reactor** | **Propulsion · Fusion engine** |
 | [![Reactor](reactor.png)](reactor.png) | [![Engine](engine.png)](engine.png) |
 
 [Assembled ship](drydock.png) · [Landing gear deployed](drydock-landed.png) · [Construction rules](../design.md#ship-construction-rules)
