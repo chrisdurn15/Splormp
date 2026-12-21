@@ -2,6 +2,8 @@
 
 Open project.godot in Godot 4.7.2, wait for import and press F5. Keyboard and mouse prototype. The name is provisional.
 
+Press **N** on the navigation map for five third-person flight views. Switch with **1–5**. [Compare screenshots and controls](docs/flight/README.md)
+
 ## Drydock ship
 
 The navigation screen shows your selected ship beside the forecast. The small ring on the chart marks its precise position. [Opening map](docs/drydock-map.png)

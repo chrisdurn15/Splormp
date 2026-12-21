@@ -52,6 +52,7 @@ var shake_enabled = true
 var hit_stop = 0.
 var ore_style = 1
 var minerals = preload("res://minerals.gd").new()
+var flight = preload("res://flight_views.gd").new()
 var chart = preload("res://chart.gd").new()
 var ores = []
 var swarm = []
@@ -140,6 +141,7 @@ func show_map():
 	portrait.scale = Vector2.ONE/3.
 	portrait.position = Vector2(119,400)
 	hud.add_child(portrait)
+	flight.attach(self,preview,lens,assembly,portrait)
 
 func new_run():
 	show_map()
@@ -160,6 +162,10 @@ func new_run():
 	phases[1] = phases[0]+PI-transfer_time*sqrt(MU/pow(radii[1],3))
 	p = planet(0,0).normalized()*(radii[0]-21)
 	v = velocity(0,0)
+	flight.amount = 0.
+	flight.heading = v.angle()
+	flight.chase = flight.heading
+	flight.sync()
 	message = "L   Descend to Rime for ice" if not memory else "Duplicate pilot record.   L   Descend"
 
 func planet(i,t):
@@ -170,6 +176,7 @@ func velocity(i,t):
 	return planet(i,t).normalized().orthogonal()*sqrt(MU/radii[i])
 
 func impulse():
+	if flight.active: return flight.inertial
 	return v.normalized()*burn.x + p.normalized()*burn.y
 
 # One drawing unit represents 1,000 km. One clock unit represents 1,000 seconds.
@@ -188,6 +195,9 @@ func nearby(x,t):
 	return -1
 
 func _unhandled_input(e):
+	if mode=="map" and flight.active:
+		flight.mouse(e)
+		return
 	if mode=="orbit" and e is InputEventMouseButton and e.pressed:
 		if e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			cam.size = clampf(cam.size+(-.5 if e.button_index==MOUSE_BUTTON_WHEEL_UP else .5),5.,12.)
@@ -280,7 +290,13 @@ func _unhandled_key_input(e):
 		if k == KEY_Z: zoom = radius*4.2 if zoom < 20 else field_size
 		if k == KEY_L: launch()
 		return
-	if k == KEY_C:
+	if k == KEY_N:
+		flight.toggle()
+		return
+	if flight.active:
+		if flight.key(k): return
+		if k in [KEY_ENTER,KEY_L]: flight.notice_time = 2.5
+	elif k == KEY_C:
 		chart.style = (chart.style+1)%chart.NAMES.size()
 	elif k >= KEY_0 and k <= KEY_5:
 		chart.style = k-KEY_0
@@ -288,13 +304,18 @@ func _unhandled_key_input(e):
 		KEY_SPACE: warp = 1 if warp == 0 else 0
 		KEY_T: warp = (warp+1)%4
 		KEY_X: burn = Vector2.ZERO
-		KEY_S: sail = not sail
+		KEY_S:
+			if not flight.active: sail = not sail
+		KEY_F:
+			if flight.active: sail = not sail
 		KEY_ENTER:
 			var cost = (dry+fuel)*(1-exp(-impulse().length()/24))
-			if cost <= fuel:
+			if cost <= fuel+.000001:
 				v += impulse()
-				fuel -= cost
+				fuel = maxf(0.,fuel-cost)
 				burn = Vector2.ZERO
+				flight.amount = 0.
+				flight.sync()
 				message = "Burn complete"
 			else: message = "Insufficient propellant"
 		KEY_L:
@@ -329,9 +350,12 @@ func _process(delta):
 		surface(delta)
 		return
 	if mode != "map": return
-	if chart.animated(): queue_redraw()
+	if not flight.active and chart.animated(): queue_redraw()
 	var axis = Input.get_vector("ui_left","ui_right","ui_down","ui_up")
-	burn += axis*delta*(.35 if Input.is_key_pressed(KEY_SHIFT) else 4.)
+	if flight.active:
+		flight.steer(delta)
+	else:
+		burn += axis*delta*(.35 if Input.is_key_pressed(KEY_SHIFT) else 4.)
 	accumulator += delta*[0,1,6,30][warp]
 	while accumulator >= DT:
 		accumulator -= DT
@@ -349,6 +373,7 @@ func _process(delta):
 			warp = 0
 			accumulator = 0
 			message = "Encounter   /   L to attempt capture"
+			if flight.active: flight.notice_time = 3.
 			break
 	if axis: queue_redraw()
 
@@ -363,6 +388,9 @@ func _draw():
 		chart.stars()
 		return
 	var plan = forecast()
+	if flight.active:
+		flight.draw(plan)
+		return
 	chart.paint(self,plan)
 	var ink = chart.palette()
 	var text = ink[0]
@@ -385,6 +413,7 @@ func _draw():
 	label(Vector2(750,244),"Enter   Burn",14,text)
 	label(Vector2(750,272),"X   Clear",14,text)
 	label(Vector2(750,300),"S   Solar sail",14,text)
+	label(Vector2(750,398),"N    Flight views",16,accent)
 	label(Vector2(750,340),"C  /  0–5   Chart",14,accent)
 	label(Vector2(750,362),"%d   %s" % [chart.style,chart.NAMES[chart.style]],14,high)
 	label(Vector2(26,469),["SCRAPPER","RANGER","RESEARCH"][ship]+"    /    O   Inspect",13,accent)
@@ -392,9 +421,9 @@ func _draw():
 	label(Vector2(26,520),"SPACE   Run / pause         T   Warp         L   Land         G   Hangar      V   Studies      O   Ship      R   Reset",14,accent)
 
 # Predict the coast after the planned burn. Points are kept every fifth step.
-func forecast():
+func forecast(coast=false):
 	var a = p
-	var b = v+impulse()
+	var b = v if coast else v+impulse()
 	var last = nearby(a,time)
 	var plan = {"points":[],"hit":-1,"target":Vector2.ZERO,"text":"No intercept"}
 	for j in range(1,2201):
@@ -622,6 +651,10 @@ func finish_launch():
 	dry = 9 if stock[1]>0 else dry
 	p = planet(site,time)
 	v = velocity(site,time)
+	flight.amount = 0.
+	flight.heading = v.angle()
+	flight.chase = flight.heading
+	flight.sync()
 	burn = Vector2.ZERO
 	show_orbit(site)
 	message = "Light frame fitted   /   " if dry == 9 else ""
