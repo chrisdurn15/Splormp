@@ -2,6 +2,10 @@
 
 ## Ship construction rules
 
+[Weathered Drydock with landing gear deployed](ships/drydock-landed.png) is the current art reference. Use chipped navy enamel, copper wear at edges, dark glass and amber lights. Recess the illustrated raised grille to preserve flush joins.
+
+Every bottom compartment gets landing gear regardless of type or orientation. For each vertical grid column, deploy a telescoping leg from the lowest occupied cell. A long module can support several legs. Recalculate after edits, rotation or separation for each independent ship. Stow legs fully flush in flight and keep all mounting faces available.
+
 Use one cube size and two rectangular sizes on a common grid. The proposed dimensions are 1×1×1, 2×1×1 and 3×1×1 in any axis orientation. Each exposed unit square on every face accepts the same recessed mount. All joins must be completely flush. Keep glass, armor, vents, engine hardware and trim within the block volume. These rules override any conflicting details in older art.
 
 [Compare four art styles on the same four-cube starter ship](ships/grid.md)
@@ -14,7 +18,7 @@ Start with four separate compartments. Use simple whole-tonne dry masses and sho
 |---|---:|---|
 | Cockpit | 2 t | Blunt nose and broad flat glass |
 | Cargo | 1 t | Inset loading hatch |
-| Reactor | 3 t | Recessed cooling fins with a thin cyan slit |
+| Reactor | 3 t | Recessed cooling fins with a thin amber slit |
 | Engine | 2 t | Layered graphite shields and angular exhaust vanes |
 
 Use sharp planar armor within each module's footprint so neighbors can sit flush. Keep a consistent palette across the ship, subtle alignment marks and narrow dark seams. The first studies used ivory and graphite. Use geometry to identify compartments at gameplay zoom. Reference concepts show different arrangements. The shared connector standard takes precedence over illustrative variations.
