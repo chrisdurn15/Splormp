@@ -52,6 +52,7 @@ var shake_enabled = true
 var hit_stop = 0.
 var ore_style = 1
 var minerals = preload("res://minerals.gd").new()
+var chart = preload("res://chart.gd").new()
 var ores = []
 var swarm = []
 var hp = 100.
@@ -279,6 +280,10 @@ func _unhandled_key_input(e):
 		if k == KEY_Z: zoom = radius*4.2 if zoom < 20 else field_size
 		if k == KEY_L: launch()
 		return
+	if k == KEY_C:
+		chart.style = (chart.style+1)%chart.NAMES.size()
+	elif k >= KEY_0 and k <= KEY_5:
+		chart.style = k-KEY_0
 	match k:
 		KEY_SPACE: warp = 1 if warp == 0 else 0
 		KEY_T: warp = (warp+1)%4
@@ -324,6 +329,7 @@ func _process(delta):
 		surface(delta)
 		return
 	if mode != "map": return
+	if chart.animated(): queue_redraw()
 	var axis = Input.get_vector("ui_left","ui_right","ui_down","ui_up")
 	burn += axis*delta*(.35 if Input.is_key_pressed(KEY_SHIFT) else 4.)
 	accumulator += delta*[0,1,6,30][warp]
@@ -352,24 +358,45 @@ func label(pos,s,size=14,color=Color.WHITE):
 func _draw():
 	# The navigation star field is a screen overlay and must stay off the terrain.
 	if mode in ["ground","ascent"]: return
-	var rng = RandomNumberGenerator.new()
-	rng.seed = 53
-	for j in 420:
-		draw_circle(Vector2(rng.randf()*960,rng.randf()*540),rng.randf_range(.3,1.1),Color(.62,.76,1,rng.randf_range(.15,.65)))
-	if mode != "map": return
-	for i in 3:
-		draw_arc(CENTER,radii[i],0,TAU,160,Color("293854"),1,true)
-		var q = CENTER+planet(i,time)
-		draw_arc(q,25,0,TAU,48,Color(COLORS[i],.4))
-		draw_circle(q,[8,10,16][i],COLORS[i])
-		draw_circle(q+Vector2(3,2),[6,8,13][i],COLORS[i].darkened(.45))
-		label(q+Vector2(13,-13),NAMES[i],12,COLORS[i])
-	for j in 10: draw_circle(CENTER,15+j*2,Color(1,.55,.15,.035))
-	draw_circle(CENTER,15,GOLD)
+	chart.g = self
+	if mode != "map":
+		chart.stars()
+		return
+	var plan = forecast()
+	chart.paint(self,plan)
+	var ink = chart.palette()
+	var text = ink[0]
+	var accent = ink[1]
+	var high = ink[2]
+	label(Vector2(26,36),"S P L O R M P",19,accent)
+	label(Vector2(26,60),"01    /    FIRST ORBIT",12,text)
+	label(Vector2(26,130),"PROPELLANT     %.1f t" % fuel,14,text)
+	label(Vector2(26,154),"DELTA V     %.2f km/s" % (24*log((dry+fuel)/dry)),14,text)
+	label(Vector2(26,178),"SAIL     "+("OPEN" if sail else "STOWED"),14,text)
+	label(Vector2(26,238),"PLANNED BURN",13,accent)
+	label(Vector2(26,265),"Prograde   %+.2f" % burn.x,14,text)
+	label(Vector2(26,288),"Radial        %+.2f" % burn.y,14,text)
+	label(Vector2(26,326),plan.text,15,high)
+	label(Vector2(750,36),["PAUSED","×1,000","×6,000","×30,000"][warp],18,high)
+	label(Vector2(750,66),"T + %.2f hours" % (time/3.6),14,text)
+	label(Vector2(750,160),"↑ ↓   Prograde",14,text)
+	label(Vector2(750,188),"← →   Radial",14,text)
+	label(Vector2(750,216),"Shift   Fine adjust",14,text)
+	label(Vector2(750,244),"Enter   Burn",14,text)
+	label(Vector2(750,272),"X   Clear",14,text)
+	label(Vector2(750,300),"S   Solar sail",14,text)
+	label(Vector2(750,340),"C  /  0–5   Chart",14,accent)
+	label(Vector2(750,362),"%d   %s" % [chart.style,chart.NAMES[chart.style]],14,high)
+	label(Vector2(26,469),["SCRAPPER","RANGER","RESEARCH"][ship]+"    /    O   Inspect",13,accent)
+	label(Vector2(26,493),message,16,high)
+	label(Vector2(26,520),"SPACE   Run / pause         T   Warp         L   Land         G   Hangar      V   Studies      O   Ship      R   Reset",14,accent)
+
+# Predict the coast after the planned burn. Points are kept every fifth step.
+func forecast():
 	var a = p
 	var b = v+impulse()
 	var last = nearby(a,time)
-	var forecast = "No intercept"
+	var plan = {"points":[],"hit":-1,"target":Vector2.ZERO,"text":"No intercept"}
 	for j in range(1,2201):
 		var next = step(a,b)
 		a = next[0]
@@ -377,36 +404,15 @@ func _draw():
 		if a.length()<15 or a.length()>540: break
 		if j%5: continue
 		var t = time+j*DT
-		draw_circle(CENTER+a,1,CYAN)
+		plan.points.append(a)
 		var hit = nearby(a,t)
 		if hit >= 0 and last == -1:
-			forecast = NAMES[hit]+"   +%.1f h" % (j*DT/3.6)
-			draw_arc(CENTER+planet(hit,t),25,0,TAU,48,GOLD,2)
+			plan.hit = hit
+			plan.target = planet(hit,t)
+			plan.text = NAMES[hit]+"   +%.1f h" % (j*DT/3.6)
 			break
 		last = hit
-	draw_arc(CENTER+p,7,0,TAU,24,CYAN,1.5)
-	draw_circle(CENTER+p,3,Color.WHITE)
-	draw_line(CENTER+p,CENTER+p+v.normalized()*16,Color.WHITE,2)
-	label(Vector2(26,36),"S P L O R M P",19,CYAN)
-	label(Vector2(26,60),"01    /    FIRST ORBIT",12)
-	label(Vector2(26,130),"PROPELLANT     %.1f t" % fuel)
-	label(Vector2(26,154),"DELTA V     %.2f km/s" % (24*log((dry+fuel)/dry)))
-	label(Vector2(26,178),"SAIL     "+("OPEN" if sail else "STOWED"))
-	label(Vector2(26,238),"PLANNED BURN",13,CYAN)
-	label(Vector2(26,265),"Prograde   %+.2f" % burn.x)
-	label(Vector2(26,288),"Radial        %+.2f" % burn.y)
-	label(Vector2(26,326),forecast,15,GOLD)
-	label(Vector2(750,36),["PAUSED","×1,000","×6,000","×30,000"][warp],18,GOLD)
-	label(Vector2(750,66),"T + %.2f hours" % (time/3.6))
-	label(Vector2(750,160),"↑ ↓   Prograde")
-	label(Vector2(750,188),"← →   Radial")
-	label(Vector2(750,216),"Shift   Fine adjust")
-	label(Vector2(750,244),"Enter   Burn")
-	label(Vector2(750,272),"X   Clear")
-	label(Vector2(750,300),"S   Solar sail")
-	label(Vector2(26,469),["SCRAPPER","RANGER","RESEARCH"][ship]+"    /    O   Inspect",13,CYAN)
-	label(Vector2(26,493),message,16,GOLD)
-	label(Vector2(26,520),"SPACE   Run / pause         T   Warp         L   Land         G   Hangar      V   Studies      O   Ship      R   Reset",14,CYAN)
+	return plan
 
 func model(parent,id,size):
 	var m = MeshInstance3D.new()

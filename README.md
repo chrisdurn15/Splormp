@@ -12,6 +12,12 @@ Press **O** on the map to inspect the 3D ship. Rotate with the arrow keys and zo
 
 Godot loads the GLB directly. Blender is optional. The pilot and ship share the enamel shader. Earlier study images and videos below show previous builds.
 
+## Chart looks
+
+On the navigation map, **C** cycles the chart look and **0–5** pick one: Classic, Blueprint, Orrery, Scope, Holo Deck and Storybook. Only the drawing changes. Orbits, burns and intercepts work the same in each. The looks live in [chart.gd](chart.gd).
+
+![All six chart looks](docs/charts/all.png)
+
 ## Drydock pilot
 
 Press **L** to land. Move with **WASD** and hold the left mouse button to aim and fire while strafing.
