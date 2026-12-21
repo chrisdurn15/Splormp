@@ -10,28 +10,32 @@ The simulated orbit is flat. Turning changes the direction of the next impulse. 
 
 Drag horizontally to steer. The camera follows the ship with a slight delay. Compare the amber nose arrow with the mint prograde circle. The little radar stays north-up. The sky compresses distances to keep the other planets readable.
 
-![Chase view](nav1.png)
 
 ## 2 · System
 
 Click a direction from the hull on a north-up plot. Zoom with the wheel around your ship. Try pointing away from your velocity while paused, then adding a small burn to see how the orbit bends.
 
-![System view](nav2.png)
 
 ## 3 · Compass
 
 The top of the dial follows the direction you are traveling. Drag around the ship to set a heading relative to that direction. A turn of 180 degrees gives you a braking burn.
 
-![Compass view](nav3.png)
 
 ## 4 · Track
 
 The left camera keeps the selected planet centered as your hull turns. Click on the right plot to set the direction of the nose from the white ship marker. Try aiming ahead of the planet to meet it later.
 
-![Track view](nav4.png)
 
 ## 5 · Table
 
 Orbit the camera with **Q/E** or right-drag. The wheel zooms. Click on the orbital plane to set a heading from the point beneath the hull. Rotating the camera leaves your burn untouched.
 
-![Table view](nav5.png)
+## Deep Field mockup
+
+A proposed redesign of the compass view. These images are not in the game yet. The compass lies flat under the hull and the plane recedes to a horizon. Arcs mark true distance from the hull, gold posts mark each hour along the planned course and the ruler on the right shows how far each world is. Planets are sized by their real distance and fade toward the horizon. Worlds behind you get an arrow at the lower edge.
+
+![Deep Field with a burn planned](nav8.png)
+
+Two hours later, coasting toward Cinder:
+
+![Deep Field during the approach](nav8b.png)
