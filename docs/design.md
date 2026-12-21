@@ -8,7 +8,7 @@ Every bottom compartment gets landing gear regardless of type or orientation. Fo
 
 Use one cube size and two rectangular sizes on a common grid. The proposed dimensions are 1×1×1, 2×1×1 and 3×1×1 in any axis orientation. Each exposed unit square on every face accepts the same recessed mount. All joins must be completely flush. Keep glass, armor, vents, engine hardware and trim within the block volume. These rules override any conflicting details in older art.
 
-[Compare four art styles on the same four-cube starter ship](ships/grid.md)
+Create one standalone weathered Drydock illustration per compartment before showing assemblies. Use the same three-quarter view, pale background and stowed legs as the [compartment gallery](ships/README.md). Retire unused variants when a direction is chosen.
 
 Players choose where every part goes. Every module, including an engine, accepts another module on any of its six faces. Use the same recessed square connector dimensions and alignment on every part. Snap faces flush and hide hardware at joined surfaces. Keep mounts on the outer faces available for further expansion. Allow asymmetric and unbalanced builds. Preview interference, covered hatches, blocked exhausts and unwanted rotation before launch. Let the player decide how to handle them.
 
@@ -21,18 +21,7 @@ Start with four separate compartments. Use simple whole-tonne dry masses and sho
 | Reactor | 3 t | Recessed cooling fins with a thin amber slit |
 | Engine | 2 t | Layered graphite shields and angular exhaust vanes |
 
-Use sharp planar armor within each module's footprint so neighbors can sit flush. Keep a consistent palette across the ship, subtle alignment marks and narrow dark seams. The first studies used ivory and graphite. Use geometry to identify compartments at gameplay zoom. Reference concepts show different arrangements. The shared connector standard takes precedence over illustrative variations.
-
-[Breakwater, compact](ships/breakwater.png) · [Crosswind, wide](ships/crosswind.png) · [Highwater, stacked](ships/highwater.png)
-
-### Ship art studies
-
-| Concept | Visual direction |
-|---|---|
-| [Cinnabar](ships/cinnabar.png) | Inked red enamel with a cream stripe along the centerline |
-| [Sounding](ships/sounding.png) | Hand-painted blue armor, amber lights and a raised cockpit |
-| [Afterimage](ships/afterimage.png) | Purple pixel art with mint markings and lime exhausts |
-| [Saltglass](ships/saltglass.png) | Muted jade armor and a tall, vented reactor |
+Use sharp planar armor within each module's footprint so neighbors can sit flush. Keep a consistent palette across the ship, subtle alignment marks and narrow dark seams. Use geometry to identify compartments at gameplay zoom. Reference concepts show different arrangements. The shared connector standard takes precedence over illustrative variations.
 
 ### Moving parts and trimming engines
 
