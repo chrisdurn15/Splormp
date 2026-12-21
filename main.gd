@@ -111,9 +111,35 @@ func clear():
 			child.queue_free()
 	queue_redraw()
 
-func new_run():
+func show_map():
 	clear()
 	mode = "map"
+	# Keep the trajectory marker precise and show the actual loadout beside it.
+	var preview = SubViewport.new()
+	preview.name = "ShipPreview"
+	preview.own_world_3d = true
+	preview.transparent_bg = true
+	preview.size = Vector2i(564,336)
+	preview.render_target_update_mode = SubViewport.UPDATE_ONCE
+	world.add_child(preview)
+	var lens = Camera3D.new()
+	preview.add_child(lens)
+	lens.projection = Camera3D.PROJECTION_ORTHOGONAL
+	lens.size = 3.35 if fittings==[0,0] else 4.85
+	lens.position = Vector3(3,3,5)
+	lens.look_at(Vector3.ZERO)
+	var assembly = Node3D.new()
+	preview.add_child(assembly)
+	var equipment = Drydock.new().setup(assembly,ship,false)
+	for slot in 2: equipment.fit(slot*2-1,fittings[slot])
+	var portrait = Sprite2D.new()
+	portrait.texture = preview.get_texture()
+	portrait.scale = Vector2.ONE/3.
+	portrait.position = Vector2(119,400)
+	hud.add_child(portrait)
+
+func new_run():
+	show_map()
 	time = 0
 	warp = 0
 	sail = false
@@ -185,8 +211,7 @@ func _unhandled_key_input(e):
 		return
 	if mode=="orbit":
 		if k in [KEY_O,KEY_M,KEY_ESCAPE,KEY_SPACE]:
-			clear()
-			mode = "map"
+			show_map()
 		return
 	if mode=="map" and k==KEY_O:
 		show_orbit(nearby(p,time))
@@ -207,16 +232,14 @@ func _unhandled_key_input(e):
 		return
 	if k == KEY_G and mode != "ground":
 		if mode == "gallery":
-			clear()
-			mode = "map"
+			show_map()
 		else: gallery()
 		return
 	if mode == "gallery":
 		if k in [KEY_1,KEY_2,KEY_3]:
 			ship = k-KEY_1
 			fittings = PRESETS[ship].duplicate()
-			clear()
-			mode = "map"
+			show_map()
 		return
 	if mode == "ground":
 		if fx.visible:
@@ -354,7 +377,8 @@ func _draw():
 			draw_arc(CENTER+planet(hit,t),25,0,TAU,48,GOLD,2)
 			break
 		last = hit
-	draw_circle(CENTER+p,5,Color.WHITE)
+	draw_arc(CENTER+p,7,0,TAU,24,CYAN,1.5)
+	draw_circle(CENTER+p,3,Color.WHITE)
 	draw_line(CENTER+p,CENTER+p+v.normalized()*16,Color.WHITE,2)
 	label(Vector2(26,36),"S P L O R M P",19,CYAN)
 	label(Vector2(26,60),"01    /    FIRST ORBIT",12)
@@ -373,7 +397,8 @@ func _draw():
 	label(Vector2(750,244),"Enter   Burn")
 	label(Vector2(750,272),"X   Clear")
 	label(Vector2(750,300),"S   Solar sail")
-	label(Vector2(26,489),message,16,GOLD)
+	label(Vector2(26,469),["SCRAPPER","RANGER","RESEARCH"][ship]+"    /    O   Inspect",13,CYAN)
+	label(Vector2(26,493),message,16,GOLD)
 	label(Vector2(26,520),"SPACE   Run / pause         T   Warp         L   Land         G   Hangar      V   Studies      O   Ship      R   Reset",14,CYAN)
 
 func model(parent,id,size):

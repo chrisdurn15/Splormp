@@ -7,9 +7,17 @@ func run():
 	var g = load("res://main.tscn").instantiate()
 	root.add_child(g)
 	g.set_process(false)
+	await snap("map")
+	check_preview(g)
 	g.gallery()
 	await snap("hangar")
-	g.show_orbit(0)
+	tap(g,KEY_3)
+	await snap("selected")
+	check_preview(g)
+	assert(g.fittings==[4,5])
+	g.gallery()
+	tap(g,KEY_1)
+	tap(g,KEY_O)
 	assert(g.mounts.core.get_child_count()==4)
 	await snap("orbit")
 	for n in 6:
@@ -18,6 +26,9 @@ func run():
 		assert(g.mounts.gear.size()==(4 if n==0 else 6 if n<4 else 8))
 		for foot in g.mounts.gear: assert(not foot.visible)
 		if n in [2,4,5]: await snap("fitting%d"%n)
+	tap(g,KEY_M)
+	await snap("returned")
+	check_preview(g)
 	g.world_seed = 721
 	g.land(0)
 	g.surface(.01)
@@ -37,3 +48,17 @@ func snap(label):
 	if DisplayServer.get_name()=="headless": return
 	for i in 3: await process_frame
 	root.get_texture().get_image().save_png("user://"+label+".png")
+
+func tap(game,code):
+	var key = InputEventKey.new()
+	key.keycode = code
+	key.pressed = true
+	game._unhandled_key_input(key)
+
+func check_preview(game):
+	assert(game.mode=="map")
+	var viewport = game.world.get_node("ShipPreview")
+	if DisplayServer.get_name()=="headless": return
+	var image = viewport.get_texture().get_image()
+	assert(image.get_used_rect().size.x>180)
+	assert(image.get_pixel(282,168).a>.5)

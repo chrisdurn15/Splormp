@@ -15,8 +15,12 @@ func setup(parent, design, landed):
 	core.name = "Hull"
 	paint.shader = preload("res://drydock.gdshader")
 	var library = LIBRARY.instantiate()
-	for part in library.get_children():
-		meshes[str(part.name)] = part.mesh
+	# Importers can add grouping nodes or rename instances. Use mesh names as a fallback.
+	for part in library.find_children("*","MeshInstance3D",true,false):
+		if part.mesh:
+			meshes[str(part.name)] = part.mesh
+			if part.mesh.resource_name:
+				meshes[part.mesh.resource_name] = part.mesh
 	library.free()
 	extension = 1. if landed else 0.
 	# +Z is the nose. Different starting layouts share the same sockets.
