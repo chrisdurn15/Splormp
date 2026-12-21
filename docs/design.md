@@ -2,6 +2,10 @@
 
 ## Ship construction rules
 
+Use one cube size and two rectangular sizes on a common grid. The proposed dimensions are 1×1×1, 2×1×1 and 3×1×1 in any axis orientation. Each exposed unit square on every face accepts the same recessed mount. All joins must be completely flush. Keep glass, armor, vents, engine hardware and trim within the block volume. These rules override any conflicting details in older art.
+
+[Compare four art styles on the same four-cube starter ship](ships/grid.md)
+
 Players choose where every part goes. Every module, including an engine, accepts another module on any of its six faces. Use the same recessed square connector dimensions and alignment on every part. Snap faces flush and hide hardware at joined surfaces. Keep mounts on the outer faces available for further expansion. Allow asymmetric and unbalanced builds. Preview interference, covered hatches, blocked exhausts and unwanted rotation before launch. Let the player decide how to handle them.
 
 Start with four separate compartments. Use simple whole-tonne dry masses and show current loaded mass beside each part. These first tuning values are provisional.
