@@ -72,7 +72,7 @@ func _draw():
 	var mode = "1–8    /    %02d    %s"%[game.render_style+1,LOOKS[game.render_style]]
 	if game.render_style==2: mode += "     I   IMPACTS "+("ON" if game.impacts_enabled else "OFF")
 	txt(311,51,mode,13,ORANGE)
-	txt(311,69,"[   ]   CHANGE PODS       K   SHAKE "+("ON" if game.shake_enabled else "OFF"),11)
+	txt(311,69,"P   "+game.Suit.STYLES[game.suit_style].to_upper()+"     [ ]   PODS     K   SHAKE "+("ON" if game.shake_enabled else "OFF"),11)
 	panel(660,14,284,67)
 	for i in 3:
 		var x = 673+i*90

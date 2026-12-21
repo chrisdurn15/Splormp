@@ -9,6 +9,12 @@ const COPPER = Color("d78342")
 const LAMP = Color("ffb22b")
 const GLASS = Color("080f21")
 
+const STYLES = ["Drydock","Prospector","Strider","Bulwark","Diver"]
+const PILOTS = preload("res://art/drydock/pilots.glb")
+static var imported = {}
+var sockets = {}
+var originals = {}
+var imported_paint = ShaderMaterial.new()
 var torso = Node3D.new()
 var rifle: MeshInstance3D
 var legs = []
@@ -72,7 +78,7 @@ func plate(x,y,z,w,h,d,color,cut=.018):
 			if layer==0: ring.reverse()
 		prev = ring
 
-func setup(parent):
+func setup(parent,style=0):
 	name = "DrydockPilot"
 	parent.add_child(self)
 	preload("res://actor.gd").shadow(self,.37)
@@ -114,8 +120,33 @@ func setup(parent):
 		build_leg(s)
 		build_arm(s)
 	build_rifle()
+	sockets = {"Chest":torso.get_node("Chest"),"Helmet":torso.get_node("Helmet")}
+	for i in 2:
+		var side = "L" if i==0 else "R"
+		sockets[side+"Thigh"] = legs[i].get_node("Thigh")
+		sockets[side+"Shin"] = knees[i].get_node("Shin")
+		sockets[side+"Boot"] = boots[i]
+		sockets[side+"UpperArm"] = arms[i].get_parent().get_node("UpperArm")
+		sockets[side+"Forearm"] = arms[i]
+		sockets[side+"Glove"] = gloves[i]
+	for key in sockets: originals[key] = sockets[key].mesh
+	imported_paint.shader = material.shader
+	imported_paint.set_shader_parameter("from_blender",true)
+	equip(style)
 	brace(0.)
 	return self
+
+# Swap only the meshes. Animation pivots, inventory and recoil stay on the same rig.
+func equip(style):
+	if style and imported.is_empty():
+		var library = PILOTS.instantiate()
+		for part in library.find_children("*","MeshInstance3D",true,false):
+			imported[str(part.name)] = part.mesh
+		library.free()
+	for key in sockets:
+		var node = sockets[key]
+		node.mesh = originals[key] if style==0 else imported[STYLES[style]+key]
+		node.material_override = material if style==0 else imported_paint
 
 func build_leg(s):
 	var hip = joint(self,"LeftHip" if s<0 else "RightHip",s*.116,.49,0)
@@ -196,9 +227,12 @@ func brace(kick):
 	torso.rotation.x = -.09*kick
 	rifle.position = Vector3(.091,.209,.28-.105*kick)
 	rifle.rotation.x = -.18*kick
+	align_grips()
+	return rifle.to_global(Vector3(0,0,.68))
+
+func align_grips():
 	for i in 2:
 		var arm = arms[i]
 		var reach = gloves[i].global_position-arm.global_position
 		arm.look_at(gloves[i].global_position,Vector3.UP,true)
 		arm.scale.z = reach.length()/.245
-	return rifle.to_global(Vector3(0,0,.68))

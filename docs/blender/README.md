@@ -19,3 +19,9 @@ godot --headless -s check_ship.gd
 ```
 
 [hardpoints.gd](../../hardpoints.gd) assembles the ship. Each of the current layouts is one deck high. Each occupied cell receives a landing leg that retracts on launch. The two side mounts preview optional parts. A full construction editor and gameplay effects for fittings are still pending.
+
+## Pilot variants
+
+[Pilots.blend](Pilots.blend) contains four suits. Each uses 14 rigid meshes for the helmet, chest and paired upper arms, forearms, gloves, thighs, shins and boots. Keep their names and pivot origins when editing. The Godot rig supplies the animation, rifle, recoil and hand placement. The first UV coordinate controls edge wear.
+
+Export the entire pilot library to [pilots.glb](../../art/drydock/pilots.glb) with the same settings as the ship and include UVs. To rebuild the original files, use the commands above with `pilots.py` and `check_pilots.gd` in place of `build.py` and `check_ship.gd`. Regeneration replaces both pilot files. Running the pilot check with a graphical display also saves the comparison renders.

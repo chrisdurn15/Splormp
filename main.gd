@@ -39,6 +39,8 @@ var art_pass
 var hud = CanvasLayer.new()
 var globe: Node3D
 const Actor = preload("res://actor.gd")
+const Suit = preload("res://exosuit.gd")
+var suit_style = 0
 var pilot: Node3D
 var home: Node3D
 var mounts
@@ -242,6 +244,11 @@ func _unhandled_key_input(e):
 			show_map()
 		return
 	if mode == "ground":
+		if k==KEY_P:
+			suit_style = (suit_style+1)%Suit.STYLES.size()
+			pilot.equip(suit_style)
+			art_pass.queue_redraw()
+			return
 		if fx.visible:
 			if k==KEY_F: loot.take()
 			if k==KEY_Q: loot.switch_weapon()
@@ -498,7 +505,7 @@ func land(i):
 		scenery.append(cluster)
 	place(home,Vector3(-2.36,radius,0).normalized())
 	Actor.shadow(home,1.32)
-	pilot = preload("res://exosuit.gd").new().setup(world)
+	pilot = Suit.new().setup(world,suit_style)
 	pilot.position.y = .1
 	deposits = [Vector3(2.2,radius,0).normalized(),Vector3(-4,radius,-3).normalized()]
 	for j in int(4*PI*radius*radius/34):

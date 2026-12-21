@@ -4,6 +4,8 @@ Open project.godot in Godot 4.7.2, wait for import and press F5. Keyboard and mo
 
 ## Drydock ship
 
+The navigation screen shows your selected ship beside the forecast. The small ring on the chart marks its precise position. [Opening map](docs/drydock-map.png)
+
 Press **O** on the map to inspect the 3D ship. Rotate with the arrow keys and zoom with the wheel. **[** and **]** cycle the two side mounts independently in orbit and on the ground. Press **M** to return to navigation. **G** opens three preset builds.
 
 [Editable Blender models and export instructions](docs/blender/README.md) · [Ship art references](docs/ships/README.md) · [Godot runtime model](art/drydock/modules.glb)
@@ -14,9 +16,15 @@ Godot loads the GLB directly. Blender is optional. The pilot and ship share the 
 
 Press **L** to land. Move with **WASD** and hold the left mouse button to aim and fire while strafing.
 
+Press **P** on foot to cycle through Prospector, Strider, Bulwark, Diver and the original Drydock suit. The selection lasts across landings in this session. Only appearance changes.
+
+![Four playable Blender suits](docs/pilot-lineup.png)
+
+[Rear views](docs/pilot-backs.png) · [Editable Blender file](docs/blender/Pilots.blend)
+
 ![Front and rear views of the playable exoskeleton](docs/drydock-pilot.png)
 
-The opaque visor leaves the pilot’s species open. The helmet, chest, arms, gloves, legs and boots use separate meshes in [exosuit.gd](exosuit.gd). The gloves follow the rifle through recoil. Equipment swapping and suit upgrades are future work.
+The opaque visor leaves the pilot’s species open. The helmet, chest, arms, gloves, legs and boots use separate meshes in [exosuit.gd](exosuit.gd). The gloves follow the rifle through recoil. Individual equipment swapping and suit upgrades are future work.
 
 Run `godot --headless -s check_suit.gd` to test articulation. With a graphical display, omit `--headless` to save front and rear views and a surface screenshot under `user://`.
 
